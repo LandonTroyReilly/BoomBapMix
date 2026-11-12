@@ -30,7 +30,8 @@ struct BassSettings
     int colourMode = 0;
     float colourDrive = 0.f, colourMix = 1.f;
     float monoHz = 120.f;
-    float kickDepth = 0.f, kickSens = 0.2f;
+    float kickDepth = 0.f, kickSens = 0.2f, kickAttackMs = 3.f, kickReleaseMs = 120.f;
+    float kickNoteHz = 70.f, kickNoteDb = 0.f;
     float outputDb = 0.f;
     int osFactor = 1;
 };
@@ -48,7 +49,7 @@ public:
 private:
     double sampleRate = 48000.0;
     int sideHold = 0;
-    Biquad lpfL, lpfR, lowL, lowR, bodyL, bodyR, monoL, monoR, cabL, cabR;
+    Biquad lpfL, lpfR, lowL, lowR, bodyL, bodyR, kickNoteL, kickNoteR, monoL, monoR, cabL, cabR;
     DcBlock dcL, dcR;
     TransientBand envL, envR;
     SamplerColour samplerL, samplerR;

@@ -1,7 +1,11 @@
 #include "PluginEditor.h"
+#include "DSP/Filters/Biquad.h"
 #include "Parameters/FactoryPresets.h"
 #include "Parameters/ParameterIds.h"
 #include "UI/Theme.h"
+
+#include <cmath>
+#include <vector>
 
 namespace
 {
@@ -16,19 +20,19 @@ const std::vector<Page>& pagesFor (int mode)
     using namespace bbm::ids;
     static const std::vector<Page> drum = {
         { "OVERVIEW", { drumPunch, drumWeight, drumSnap, drumDust, drumWarmth, drumGlue, drumCrush, drumTight, drumMagOn, drumMagFlux, drumMagIntensity } },
-        { "TONE", { drumHpfHz, drumKickHz, drumKickDb, drumBodyHz, drumBodyDb, drumPresenceHz, drumPresenceDb, drumAirHz, drumAirDb, drumXLow, drumXHigh } },
+        { "TONE", { drumHpfHz, drumKickHz, drumKickDb, drumBoxHz, drumBoxQ, drumBoxDb, drumBodyHz, drumBodyDb, drumPresenceHz, drumPresenceDb, drumAirHz, drumAirDb, drumXLow, drumXHigh } },
         { "TRANSIENT", { drumLowAttack, drumLowBody, drumLowDecay, drumMidAttack, drumMidBody, drumMidDecay, drumHighAttack, drumHighSustain } },
         { "SAMPLER", { drumSamplerMode, drumSamplerRate, drumSamplerBits, drumSamplerMix } },
         { "ANALOGUE", { drumColourMode, drumColourDrive, drumColourMix } },
         { "GLUE", { drumGlueOn, drumGlueThreshold, drumGlueRatio, drumGlueAttack, drumGlueRelease, drumGlueKnee, drumGlueHpf, drumGlueMakeup, drumGlueMix } },
         { "MAGNETIC", { drumMagOn, drumMagRouting, drumMagThreshold, drumMagRatio, drumMagTiming, drumMagMakeup, drumMagFlux, drumMagIntensity, drumMagTransformer, drumMagOutput, drumMagMix } },
-        { "PARALLEL", { drumCrushDrive, drumCrushMix, drumCrushTone, oversampling } },
+        { "PARALLEL", { drumCrushDrive, drumCrushMix, drumCrushTone, drumSmashThreshold, drumSmashRatio, drumSmileLow, drumSmileAir, oversampling } },
         { "OUTPUT", { inputDb, outputDb, mix, levelMatch } },
         { "ANALYZE", {} }
     };
     static const std::vector<Page> sample = {
         { "OVERVIEW", { sampleDust, sampleWarmth, sampleFilter, sampleBody, sampleWobble, sampleSpace, sampleWidth, samplePocket, sampleBassRole } },
-        { "TONE", { sampleBassRole, sampleHpf, sampleLpf, sampleTilt, samplePresence, sampleBodyDb, sampleBassLane, sampleBassLaneHz } },
+        { "TONE", { sampleBassRole, sampleHpf, sampleLpf, sampleLpfQ, sampleDrift, sampleTilt, samplePresence, sampleBodyDb, sampleSnareHz, sampleSnareDb, sampleKickDepth, sampleBassLane, sampleBassLaneHz } },
         { "SAMPLER", { sampleSamplerMode, sampleSamplerRate, sampleSamplerBits, sampleSamplerMix } },
         { "ANALOGUE", { sampleColourMode, sampleColourDrive, sampleColourMix, sampleModMode, sampleModRate, sampleModDepth, sampleModMix } },
         { "VINYL", { sampleVinyl, sampleWow, sampleFlutter } },
@@ -41,13 +45,13 @@ const std::vector<Page>& pagesFor (int mode)
     };
     static const std::vector<Page> bass = {
         { "OVERVIEW", { bassWeight, bassWarmth, bassThump, bassTight, bassGrit, bassBody, bassPluck, bassFilter, bassKick, bassBlend, bassSource } },
-        { "TONE", { bassSource, bassWeight, bassBody, bassWarmth } },
+        { "TONE", { bassSource, bassWeight, bassBody, bassWarmth, bassKickNoteHz, bassKickNoteDb } },
         { "RECORD FILTER", { bassCutoff, bassReso, bassFilter, bassSource } },
         { "SAMPLER", { bassSamplerMode, bassSamplerRate, bassSamplerBits, bassSamplerMix } },
         { "HARMONICS", { bassHarm, bassOctave, bassThump, bassGrit } },
         { "ENVELOPE", { bassPluck, bassPluckAmt, bassDecayAmt, bassTight } },
         { "DYNAMICS", { bassDynOn, bassDynThreshold, bassDynRatio, bassDynAttack, bassDynRelease } },
-        { "KICK SPACE", { bassKick, bassKickDepth, bassKickSens } },
+        { "KICK SPACE", { bassKick, bassKickDepth, bassKickSens, bassKickAttack, bassKickRelease } },
         { "STEREO", { bassMonoHz, bassBlend } },
         { "OUTPUT", { bassOut, outputDb, mix, inputDb } },
         { "ANALYZE", {} }
@@ -75,6 +79,133 @@ const char* modeSubtitle (int mode)
     if (mode == 2)
         return "WEIGHT & DEPTH";
     return "PUNCH & GLUE";
+}
+
+bool namedPage (int mode, int sub, const char* name)
+{
+    if (mode < 0 || sub < 0)
+        return false;
+    const auto& pages = pagesFor (mode);
+    return sub < (int) pages.size() && juce::String (pages[(size_t) sub].name) == name;
+}
+
+juce::Rectangle<int> tonePlotArea (juce::Rectangle<int> full)
+{
+    full.removeFromTop (236);
+    full.removeFromBottom (52);
+    full.removeFromLeft (120);
+    full.removeFromRight (120);
+    return full.removeFromTop (148).reduced (8, 6);
+}
+
+std::vector<bbm::Biquad> toneFilters (const BoomBapMixAudioProcessor& processor, int mode, double sr)
+{
+    using namespace bbm::ids;
+    std::vector<bbm::Biquad> filters;
+    auto push = [&] (auto setup)
+    {
+        bbm::Biquad filter;
+        setup (filter);
+        filters.push_back (filter);
+    };
+
+    if (mode == 0)
+    {
+        const float hpf = processor.value (drumHpfHz, 20.f);
+        if (hpf > 21.f)
+            push ([&] (bbm::Biquad& f) { f.setHighpass (sr, hpf, 0.707f); });
+        const float kick = processor.value (drumKickDb) + processor.value (drumWeight) * 5.f;
+        if (std::abs (kick) > 0.05f)
+            push ([&] (bbm::Biquad& f) { f.setLowShelf (sr, processor.value (drumKickHz, 60.f), 0.7f, kick); });
+        const float body = processor.value (drumBodyDb) + processor.value (drumWeight) * 1.5f;
+        if (std::abs (body) > 0.05f)
+            push ([&] (bbm::Biquad& f) { f.setPeak (sr, processor.value (drumBodyHz, 250.f), 0.9f, body); });
+        const float box = processor.value (drumBoxDb);
+        if (std::abs (box) > 0.05f)
+            push ([&] (bbm::Biquad& f) { f.setPeak (sr, processor.value (drumBoxHz, 320.f), processor.value (drumBoxQ, 1.f), box); });
+        const float presence = processor.value (drumPresenceDb) + processor.value (drumSnap) * 3.f;
+        if (std::abs (presence) > 0.05f)
+            push ([&] (bbm::Biquad& f) { f.setPeak (sr, processor.value (drumPresenceHz, 3500.f), 0.8f, presence); });
+        const float air = processor.value (drumAirDb) - processor.value (drumDust) * 4.f;
+        if (std::abs (air) > 0.05f)
+            push ([&] (bbm::Biquad& f) { f.setHighShelf (sr, processor.value (drumAirHz, 12000.f), 0.7f, air); });
+    }
+    else if (mode == 1)
+    {
+        float hpf = processor.value (sampleHpf, 20.f);
+        const int role = (int) std::lround (processor.value (sampleBassRole, 2.f));
+        const float filter = processor.value (sampleFilter);
+        if (role == 0)
+            hpf = std::max (hpf, 110.f + filter * 70.f);
+        else if (role == 1)
+            hpf = std::max (hpf, 32.f);
+        if (hpf > 21.f)
+            push ([&] (bbm::Biquad& f) { f.setHighpass (sr, hpf, 0.707f); });
+        const float tilt = processor.value (sampleTilt);
+        if (std::abs (tilt) > 0.05f)
+        {
+            push ([&] (bbm::Biquad& f) { f.setLowShelf (sr, 180.f, 0.7f, -tilt); });
+            push ([&] (bbm::Biquad& f) { f.setHighShelf (sr, 6000.f, 0.7f, tilt); });
+        }
+        const float body = processor.value (sampleBodyDb) + processor.value (sampleBody) * 4.f;
+        if (std::abs (body) > 0.05f)
+            push ([&] (bbm::Biquad& f) { f.setPeak (sr, 280.f, 0.8f, body); });
+        const float presence = processor.value (samplePresence);
+        if (std::abs (presence) > 0.05f)
+            push ([&] (bbm::Biquad& f) { f.setPeak (sr, 3200.f, 0.8f, presence); });
+        const float snare = processor.value (sampleSnareDb);
+        if (std::abs (snare) > 0.05f)
+            push ([&] (bbm::Biquad& f) { f.setPeak (sr, processor.value (sampleSnareHz, 3200.f), 1.4f, snare); });
+        const float lpf = std::clamp (processor.value (sampleLpf, 20000.f) * (1.f - 0.82f * filter), 800.f, 20000.f);
+        if (lpf < 17000.f)
+            push ([&] (bbm::Biquad& f) { f.setLowpass (sr, lpf, processor.value (sampleLpfQ, 0.7f)); });
+    }
+    else
+    {
+        const float weight = processor.value (bassWeight) * 6.f;
+        if (std::abs (weight) > 0.05f)
+            push ([&] (bbm::Biquad& f) { f.setLowShelf (sr, 70.f, 0.7f, weight); });
+        const float body = processor.value (bassBody) * 4.f;
+        if (std::abs (body) > 0.05f)
+            push ([&] (bbm::Biquad& f) { f.setPeak (sr, 220.f, 0.8f, body); });
+        const float note = processor.value (bassKickNoteDb);
+        if (note < -0.05f)
+            push ([&] (bbm::Biquad& f) { f.setPeak (sr, processor.value (bassKickNoteHz, 70.f), 2.2f, note); });
+    }
+    return filters;
+}
+
+void drawToneCurve (juce::Graphics& g, juce::Rectangle<int> area, const std::vector<bbm::Biquad>& filters, double sr)
+{
+    g.setColour (bbm::theme::panel());
+    g.fillRoundedRectangle (area.toFloat(), 10.f);
+    auto plot = area.reduced (12, 10);
+    const float mid = (float) plot.getCentreY();
+    g.setColour (bbm::theme::border());
+    g.drawHorizontalLine ((int) mid, (float) plot.getX(), (float) plot.getRight());
+    juce::Path path;
+    const int steps = std::max (2, plot.getWidth());
+    for (int i = 0; i < steps; ++i)
+    {
+        const float t = (float) i / (float) (steps - 1);
+        const float freq = 20.f * std::pow (1000.f, t);
+        float db = 0.f;
+        for (const auto& filter : filters)
+            db += filter.responseDb (sr, freq);
+        db = std::clamp (db, -12.f, 12.f);
+        const float y = mid - db / 12.f * (float) plot.getHeight() * 0.45f;
+        const float x = (float) plot.getX() + t * (float) plot.getWidth();
+        if (i == 0)
+            path.startNewSubPath (x, y);
+        else
+            path.lineTo (x, y);
+    }
+    g.setColour (bbm::theme::copper());
+    g.strokePath (path, juce::PathStrokeType (2.f));
+    g.setColour (bbm::theme::muted());
+    g.setFont (juce::Font (juce::FontOptions (11.f)));
+    g.drawText ("20 Hz", plot.removeFromLeft (48).removeFromBottom (14), juce::Justification::left);
+    g.drawText ("20 kHz", plot.removeFromRight (52).removeFromBottom (14), juce::Justification::right);
 }
 
 juce::String formatValue (juce::RangedAudioParameter* param)
@@ -282,7 +413,11 @@ void BoomBapMixAudioProcessorEditor::rebuildControls()
         else
         {
             auto slider = std::make_unique<juce::Slider> (juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox);
-            slider->setTooltip (name + ": " + formatValue (param));
+            juce::String tip = name + ": " + formatValue (param);
+            if (id == bbm::ids::drumSmileLow || id == bbm::ids::drumSmileAir
+                || id == bbm::ids::drumSmashThreshold || id == bbm::ids::drumSmashRatio)
+                tip << " Blended with Crush Mix.";
+            slider->setTooltip (tip);
             slider->setDoubleClickReturnValue (true, param->convertFrom0to1 (param->getDefaultValue()));
             addAndMakeVisible (*slider);
             sliderAttachments.push_back (std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (processor.apvts, id, *slider));
@@ -293,10 +428,14 @@ void BoomBapMixAudioProcessorEditor::rebuildControls()
             auto value = std::make_unique<juce::Label>();
             value->setJustificationType (juce::Justification::centred);
             value->setText (formatValue (param), juce::dontSendNotification);
-            slider->onValueChange = [this, raw = slider.get(), valuePtr = value.get(), param]
+            slider->onValueChange = [this, raw = slider.get(), valuePtr = value.get(), param, id]
             {
                 valuePtr->setText (formatValue (param), juce::dontSendNotification);
-                raw->setTooltip (param->getName (24) + ": " + formatValue (param));
+                juce::String next = param->getName (24) + ": " + formatValue (param);
+                if (id == bbm::ids::drumSmileLow || id == bbm::ids::drumSmileAir
+                    || id == bbm::ids::drumSmashThreshold || id == bbm::ids::drumSmashRatio)
+                    next << " Blended with Crush Mix.";
+                raw->setTooltip (next);
             };
             addAndMakeVisible (*value);
             knobs.push_back (std::move (slider));
@@ -405,27 +544,38 @@ void BoomBapMixAudioProcessorEditor::paint (juce::Graphics& g)
     drawMeter (right.removeFromLeft (54).reduced (6, 8), processor.meters.outL.load(), "OUT L");
     drawMeter (right.reduced (6, 8), processor.meters.outR.load(), "OUT R");
 
-    if (shownSub == 0 || (shownMode >= 0 && shownSub >= 0))
+    if (namedPage (shownMode, shownSub, "TONE"))
     {
-        auto hero = getLocalBounds().reduced (140, 0);
-        hero = hero.withTrimmedTop (210).withHeight (70).withTrimmedLeft (20).withTrimmedRight (20);
+        const double sr = processor.getSampleRate() > 1000.0 ? processor.getSampleRate() : 48000.0;
+        drawToneCurve (g, tonePlotArea (getLocalBounds()), toneFilters (processor, shownMode, sr), sr);
+    }
+
+    if (namedPage (shownMode, shownSub, "ANALYZE"))
+    {
+        auto hero = getLocalBounds();
+        hero.removeFromTop (250);
+        hero.removeFromBottom (80);
+        hero = hero.reduced (160, 24);
         g.setColour (bbm::theme::panel());
         g.fillRoundedRectangle (hero.toFloat(), 10.f);
-        const float vals[3] = { processor.meters.low.load(), processor.meters.mid.load(), processor.meters.high.load() };
+        float vals[3] = { processor.meters.low.load(), processor.meters.mid.load(), processor.meters.high.load() };
         const char* names[3] = { "LOW", "BODY", "EDGE" };
         if (shownMode == 1)
         {
             names[0] = "REV";
             names[1] = "DLY";
             names[2] = "GR";
+            vals[0] = processor.meters.reverb.load();
+            vals[1] = processor.meters.delay.load();
+            vals[2] = juce::jlimit (0.f, 1.f, processor.meters.gr.load() / 12.f);
         }
         for (int i = 0; i < 3; ++i)
         {
-            auto slot = hero.reduced (12, 10);
+            auto slot = hero.reduced (12, 16);
             const int w = slot.getWidth() / 3;
             auto bar = slot.removeFromLeft (w).reduced (8, 0);
             g.setColour (bbm::theme::muted());
-            g.drawText (names[i], bar.removeFromTop (14), juce::Justification::centred);
+            g.drawText (names[i], bar.removeFromTop (16), juce::Justification::centred);
             g.setColour (bbm::theme::border());
             g.fillRect (bar);
             g.setColour (bbm::theme::copper());
@@ -478,6 +628,8 @@ void BoomBapMixAudioProcessorEditor::layoutControls()
     content.removeFromBottom (52);
     content.removeFromLeft (120);
     content.removeFromRight (120);
+    if (namedPage (shownMode, shownSub, "TONE"))
+        content.removeFromTop (160);
 
     if (! spaceButtons.empty())
     {
@@ -545,7 +697,7 @@ void BoomBapMixAudioProcessorEditor::timerCallback()
     latencyLabel.setText ("LATENCY " + juce::String (processor.getLatencySamples()) + " smp", juce::dontSendNotification);
     cpuLabel.setText ("LOAD " + juce::String (processor.meters.cpu.load() * 100.f, 1) + "%", juce::dontSendNotification);
 
-    if (shownMode == 2)
+    if (shownMode == 1 || shownMode == 2)
     {
         const bool connected = processor.meters.sidechain.load() > 0;
         descriptionLabel.setText (connected ? "SIDECHAIN CONNECTED" : "NO SIDECHAIN CONNECTED", juce::dontSendNotification);

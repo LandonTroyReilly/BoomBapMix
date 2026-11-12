@@ -26,6 +26,12 @@ PASS bass state survives reload
 PASS selected mode survives reload
 PASS a real sidechain ducks the bass
 PASS silent sidechain is reported disconnected
+PASS a 300 Hz box cut drops that band more than 2 kHz
+PASS smile wet is not a copy of dry
+PASS raising sample Q changes the low-pass
+PASS a bass kick-note cut drops that frequency more than 400 Hz
+PASS sample duck stays at unity with a silent sidechain
+PASS silent sample sidechain is reported disconnected
 ALL TESTS PASSED
 ```
 

@@ -42,7 +42,7 @@ void SampleProcessor::reset()
 {
     hpfL.reset(); hpfR.reset(); lpfL.reset(); lpfR.reset();
     tiltLoL.reset(); tiltLoR.reset(); tiltHiL.reset(); tiltHiR.reset();
-    bodyL.reset(); bodyR.reset(); presL.reset(); presR.reset();
+    bodyL.reset(); bodyR.reset(); presL.reset(); presR.reset(); snareL.reset(); snareR.reset();
     laneL.reset(); laneR.reset(); monoL.reset(); monoR.reset(); cabL.reset(); cabR.reset();
     dcL.reset(); dcR.reset();
     samplerL.reset(); samplerR.reset();
@@ -61,12 +61,16 @@ void SampleProcessor::reset()
     preWrite = 0;
     gateGain = 1.f;
     sampleCursor = 0.0;
+    sideEnv.reset();
+    sideHold = 0;
+    driftPhase = 0.0;
 }
 
 int SampleProcessor::latencyFor (int factor) const { return oversampling.latencyFor (factor); }
 int SampleProcessor::maxLatency() const { return oversampling.maxLatency(); }
 
-void SampleProcessor::process (juce::AudioBuffer<float>& buffer, const SampleSettings& s, const HostClock& clock, BlockMeters& meters)
+void SampleProcessor::process (juce::AudioBuffer<float>& buffer, const SampleSettings& s, const HostClock& clock,
+                               const float* sideL, const float* sideR, int sideChannels, BlockMeters& meters)
 {
     const int n = buffer.getNumSamples();
     if (n <= 0 || buffer.getNumChannels() < 2)
@@ -84,14 +88,15 @@ void SampleProcessor::process (juce::AudioBuffer<float>& buffer, const SampleSet
         hpf = std::max (hpf, 32.f);
 
     const float lpf = std::clamp (s.lpfHz * (1.f - 0.82f * s.filter), 800.f, 20000.f);
+    const float lpfQ = std::clamp (s.lpfQ, 0.5f, 4.f);
     const bool useHpf = hpf > 21.f;
-    const bool useLpf = lpf < 17000.f;
+    const bool useLpf = lpf < 17000.f || s.drift > 0.001f;
     const float tilt = std::clamp (s.tilt + (s.filter - 0.2f) * 0.f, -6.f, 6.f);
     const float bodyDb = s.bodyDb + s.body * 4.f;
     hpfL.setHighpass (sampleRate, hpf, 0.707f);
     hpfR.setHighpass (sampleRate, hpf, 0.707f);
-    lpfL.setLowpass (sampleRate, lpf, 0.707f);
-    lpfR.setLowpass (sampleRate, lpf, 0.707f);
+    lpfL.setLowpass (sampleRate, lpf, lpfQ);
+    lpfR.setLowpass (sampleRate, lpf, lpfQ);
     tiltLoL.setLowShelf (sampleRate, 180.f, 0.7f, -tilt);
     tiltLoR.setLowShelf (sampleRate, 180.f, 0.7f, -tilt);
     tiltHiL.setHighShelf (sampleRate, 6000.f, 0.7f, tilt);
@@ -100,6 +105,8 @@ void SampleProcessor::process (juce::AudioBuffer<float>& buffer, const SampleSet
     bodyR.setPeak (sampleRate, 280.f, 0.8f, bodyDb);
     presL.setPeak (sampleRate, 3200.f, 0.8f, s.presenceDb);
     presR.setPeak (sampleRate, 3200.f, 0.8f, s.presenceDb);
+    snareL.setPeak (sampleRate, s.snareHz, 1.4f, s.snareDb);
+    snareR.setPeak (sampleRate, s.snareHz, 1.4f, s.snareDb);
     laneL.setLowpass (sampleRate, s.bassLaneHz, 0.7f);
     laneR.setLowpass (sampleRate, s.bassLaneHz, 0.7f);
     if (s.monoHz > 30.f)
@@ -143,8 +150,22 @@ void SampleProcessor::process (juce::AudioBuffer<float>& buffer, const SampleSet
             l = presL.process (l);
             r = presR.process (r);
         }
+        if (std::abs (s.snareDb) > 0.05f)
+        {
+            l = snareL.process (l);
+            r = snareR.process (r);
+        }
         if (useLpf)
         {
+            if (s.drift > 0.001f)
+            {
+                const float moved = std::clamp (lpf + s.drift * 350.f * std::sin ((float) driftPhase), 800.f, 20000.f);
+                lpfL.setLowpass (sampleRate, moved, lpfQ);
+                lpfR.setLowpass (sampleRate, moved, lpfQ);
+                driftPhase += 6.28318530718 / sampleRate * 0.33;
+                if (driftPhase > 6.28318530718)
+                    driftPhase -= 6.28318530718;
+            }
             l = lpfL.process (l);
             r = lpfR.process (r);
         }
@@ -245,7 +266,9 @@ void SampleProcessor::process (juce::AudioBuffer<float>& buffer, const SampleSet
     if (s.revPredelayMs > 1.f)
         timeMs += 0.f;
 
-    float revMeter = 0.f, delMeter = 0.f;
+    float revMeter = 0.f, delMeter = 0.f, sidePeak = 0.f;
+    const float sideA = onePoleCoef (0.005f, sr);
+    const float sideRcoef = onePoleCoef (0.08f, sr);
     const int stepMask = std::clamp (s.steps, 0, 65535);
     const double samplesPerStep = sampleRate * 60.0 / std::max (20.0, clock.bpm) / 4.0;
 
@@ -335,6 +358,21 @@ void SampleProcessor::process (juce::AudioBuffer<float>& buffer, const SampleSet
             r = gatedR + rr * s.revReturn + dr * s.delReturn;
         }
 
+        float sc = 0.f;
+        if (sideChannels > 0 && sideL != nullptr)
+        {
+            sc = std::abs (sideL[i]);
+            if (sideChannels > 1 && sideR != nullptr)
+                sc = std::max (sc, std::abs (sideR[i]));
+        }
+        sidePeak = std::max (sidePeak, sc);
+        const float env = sideEnv.process (sc, sideA, sideRcoef);
+        if (s.kickDepth > 0.001f && sideChannels > 0)
+        {
+            const float duck = 1.f - s.kickDepth * 0.3f * std::clamp ((env - 0.02f) * 8.f, 0.f, 1.f);
+            l *= duck;
+            r *= duck;
+        }
         L[i] = sane (l);
         R[i] = sane (r);
         revMeter = std::max (revMeter, std::max (std::abs (rl), std::abs (rr)));
@@ -346,6 +384,11 @@ void SampleProcessor::process (juce::AudioBuffer<float>& buffer, const SampleSet
     meters.fluxVu = s.magEnabled ? magnetic.fluxVu : 0.f;
     meters.reverb = revMeter;
     meters.delay = delMeter;
+    if (sidePeak > 0.0001f)
+        sideHold = (int) (sampleRate * 0.5);
+    else
+        sideHold = std::max (0, sideHold - n);
+    meters.sidechain = sideHold > 0 ? 1 : 0;
     meters.low = 0.f;
     meters.mid = 0.f;
     meters.high = 0.f;

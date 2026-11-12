@@ -47,6 +47,33 @@ void disableSidechain (BoomBapMixAudioProcessor& processor)
     layout.outputBuses.add (juce::AudioChannelSet::stereo());
     processor.setBusesLayout (layout);
 }
+
+void setRaw (BoomBapMixAudioProcessor& processor, const char* id, float raw)
+{
+    if (auto* param = processor.apvts.getParameter (id))
+        param->setValueNotifyingHost (param->convertTo0to1 (raw));
+}
+
+float steadyRms (BoomBapMixAudioProcessor& processor, float frequency)
+{
+    processor.prepareToPlay (48000.0, 1024);
+    const int channels = std::max (2, processor.getTotalNumInputChannels());
+    juce::AudioBuffer<float> buffer (channels, 8192);
+    buffer.clear();
+    for (int i = 0; i < buffer.getNumSamples(); ++i)
+    {
+        const float x = 0.2f * std::sin (6.2831853f * frequency * (float) i / 48000.f);
+        buffer.setSample (0, i, x);
+        buffer.setSample (1, i, x);
+    }
+    juce::MidiBuffer midi;
+    processor.processBlock (buffer, midi);
+    double energy = 0.0;
+    const int start = 2500;
+    for (int i = start; i < buffer.getNumSamples(); ++i)
+        energy += (double) buffer.getSample (0, i) * buffer.getSample (0, i);
+    return (float) std::sqrt (energy / (double) (buffer.getNumSamples() - start));
+}
 }
 
 int main()
@@ -308,6 +335,93 @@ int main()
         }
         expect (pulsedSq < silentSq * 0.95, "a real sidechain ducks the bass");
         expect (dry.meters.sidechain.load() == 0, "silent sidechain is reported disconnected");
+    }
+
+    {
+        auto ratio = [] (float frequency, float boxDb)
+        {
+            BoomBapMixAudioProcessor cut;
+            BoomBapMixAudioProcessor flat;
+            disableSidechain (cut);
+            disableSidechain (flat);
+            for (auto* processor : { &cut, &flat })
+            {
+                setRaw (*processor, bbm::ids::mode, 0.f);
+                setRaw (*processor, bbm::ids::drumBoxHz, 300.f);
+                setRaw (*processor, bbm::ids::drumBoxQ, 1.4f);
+            }
+            setRaw (cut, bbm::ids::drumBoxDb, boxDb);
+            const float shaped = steadyRms (cut, frequency);
+            const float open = steadyRms (flat, frequency);
+            return shaped / std::max (1.0e-6f, open);
+        };
+        expect (ratio (300.f, -8.f) < ratio (2000.f, -8.f) * 0.75f, "a 300 Hz box cut drops that band more than 2 kHz");
+    }
+
+    {
+        BoomBapMixAudioProcessor smiled;
+        BoomBapMixAudioProcessor dry;
+        disableSidechain (smiled);
+        disableSidechain (dry);
+        setRaw (smiled, bbm::ids::drumCrushMix, 1.f);
+        setRaw (smiled, bbm::ids::drumCrushDrive, 0.f);
+        setRaw (smiled, bbm::ids::drumSmashRatio, 1.f);
+        setRaw (smiled, bbm::ids::drumSmileLow, 6.f);
+        setRaw (smiled, bbm::ids::drumSmileAir, 6.f);
+        const float wet = steadyRms (smiled, 60.f);
+        const float plain = steadyRms (dry, 60.f);
+        expect (wet > plain * 1.15f, "smile wet is not a copy of dry");
+    }
+
+    {
+        auto level = [] (float q)
+        {
+            BoomBapMixAudioProcessor processor;
+            disableSidechain (processor);
+            setRaw (processor, bbm::ids::mode, 1.f);
+            setRaw (processor, bbm::ids::sampleLpf, 900.f);
+            setRaw (processor, bbm::ids::sampleLpfQ, q);
+            return steadyRms (processor, 900.f);
+        };
+        const float soft = level (0.7f);
+        const float sharp = level (3.5f);
+        expect (std::abs (sharp - soft) / std::max (1.0e-6f, soft) > 0.08f, "raising sample Q changes the low-pass");
+    }
+
+    {
+        auto ratio = [] (float frequency, float cutDb)
+        {
+            BoomBapMixAudioProcessor cut;
+            BoomBapMixAudioProcessor flat;
+            disableSidechain (cut);
+            disableSidechain (flat);
+            for (auto* processor : { &cut, &flat })
+            {
+                setRaw (*processor, bbm::ids::mode, 2.f);
+                setRaw (*processor, bbm::ids::bassKickNoteHz, 70.f);
+            }
+            setRaw (cut, bbm::ids::bassKickNoteDb, cutDb);
+            return steadyRms (cut, frequency) / std::max (1.0e-6f, steadyRms (flat, frequency));
+        };
+        expect (ratio (70.f, -8.f) < ratio (400.f, -8.f) * 0.75f, "a bass kick-note cut drops that frequency more than 400 Hz");
+    }
+
+    {
+        BoomBapMixAudioProcessor open;
+        BoomBapMixAudioProcessor ducked;
+        juce::AudioProcessor::BusesLayout layout;
+        layout.inputBuses.add (juce::AudioChannelSet::stereo());
+        layout.inputBuses.add (juce::AudioChannelSet::stereo());
+        layout.outputBuses.add (juce::AudioChannelSet::stereo());
+        open.setBusesLayout (layout);
+        ducked.setBusesLayout (layout);
+        setRaw (open, bbm::ids::mode, 1.f);
+        setRaw (ducked, bbm::ids::mode, 1.f);
+        setRaw (ducked, bbm::ids::sampleKickDepth, 1.f);
+        const float dry = steadyRms (open, 440.f);
+        const float wet = steadyRms (ducked, 440.f);
+        expect (wet > dry * 0.97f && wet < dry * 1.03f, "sample duck stays at unity with a silent sidechain");
+        expect (ducked.meters.sidechain.load() == 0, "silent sample sidechain is reported disconnected");
     }
 
     std::cout << (failures == 0 ? "ALL TESTS PASSED\n" : "TESTS FAILED\n");

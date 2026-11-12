@@ -20,6 +20,7 @@ struct DrumSettings
     float punch = 0.f, weight = 0.f, snap = 0.f, dust = 0.f, warmth = 0.f, glue = 0.f, crush = 0.f, tight = 0.f;
     float hpfHz = 20.f, kickHz = 60.f, kickDb = 0.f, bodyHz = 250.f, bodyDb = 0.f;
     float presenceHz = 3500.f, presenceDb = 0.f, airHz = 12000.f, airDb = 0.f;
+    float boxHz = 320.f, boxQ = 1.f, boxDb = 0.f;
     float xLow = 140.f, xHigh = 2500.f;
     float lowAttack = 0.f, lowBody = 0.f, lowDecay = 0.f;
     float midAttack = 0.f, midBody = 0.f, midDecay = 0.f;
@@ -32,6 +33,7 @@ struct DrumSettings
     float glueThreshold = -18.f, glueRatio = 2.f, glueAttackMs = 20.f, glueReleaseMs = 120.f;
     float glueKnee = 6.f, glueHpf = 90.f, glueMakeup = 0.f, glueMix = 1.f;
     float crushDrive = 0.f, crushMix = 0.f, crushTone = 0.5f;
+    float smashThreshold = -24.f, smashRatio = 1.f, smileLowDb = 0.f, smileAirDb = 0.f;
     bool magEnabled = false;
     int magRouting = 0;
     float magThreshold = -16.f, magRatio = 2.f, magMakeup = 0.f, magIntensity = 0.f, magOutput = 0.f, magMix = 1.f;
@@ -53,7 +55,7 @@ private:
     double sampleRate = 48000.0;
     struct ChannelFilters
     {
-        Biquad hpf, kick, body, presence, air;
+        Biquad hpf, kick, body, box, presence, air;
         ThreeBandSplit split;
         TransientBand low, mid, high;
         SamplerColour sampler;
@@ -63,7 +65,9 @@ private:
     };
     ChannelFilters left, right;
     StereoVCA glue;
+    StereoVCA smash;
     MagneticDynamics magnetic;
+    Biquad smileLowL, smileLowR, smileAirL, smileAirR;
     OversamplingStage oversampling;
     float fastA = 0.f, fastR = 0.f, slowA = 0.f, slowR = 0.f;
 

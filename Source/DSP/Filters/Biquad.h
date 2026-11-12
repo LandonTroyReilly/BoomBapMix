@@ -27,6 +27,21 @@ struct Biquad
         return y;
     }
 
+    float responseDb (double sr, float freq) const noexcept
+    {
+        const float w = 6.28318530718f * freq / (float) std::max (1.0, sr);
+        const float c1 = std::cos (w);
+        const float s1 = std::sin (w);
+        const float c2 = std::cos (w + w);
+        const float s2 = std::sin (w + w);
+        const float nr = b0 + b1 * c1 + b2 * c2;
+        const float ni = -(b1 * s1 + b2 * s2);
+        const float dr = 1.f + a1 * c1 + a2 * c2;
+        const float di = -(a1 * s1 + a2 * s2);
+        const float mag = std::sqrt ((nr * nr + ni * ni) / std::max (1.0e-12f, dr * dr + di * di));
+        return 20.f * std::log10 (std::max (mag, 1.0e-8f));
+    }
+
 private:
     void setCommon (double sr, float freq, float q, int kind) noexcept
     {

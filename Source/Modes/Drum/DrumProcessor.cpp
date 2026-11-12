@@ -52,7 +52,9 @@ void DrumProcessor::reset()
     left.sampler.prepare (sampleRate);
     right.sampler.prepare (sampleRate);
     glue.reset();
+    smash.reset();
     magnetic.reset();
+    smileLowL.reset(); smileLowR.reset(); smileAirL.reset(); smileAirR.reset();
     oversampling.reset();
 }
 
@@ -70,6 +72,7 @@ void DrumProcessor::updateCoeffs (const DrumSettings& s)
         ch.hpf.setHighpass (sampleRate, std::max (20.f, s.hpfHz), 0.707f);
         ch.kick.setLowShelf (sampleRate, s.kickHz, 0.7f, kickDb);
         ch.body.setPeak (sampleRate, s.bodyHz, 0.9f, bodyDb);
+        ch.box.setPeak (sampleRate, s.boxHz, std::clamp (s.boxQ, 0.5f, 2.f), s.boxDb);
         ch.presence.setPeak (sampleRate, s.presenceHz, 0.8f, presenceDb);
         ch.air.setHighShelf (sampleRate, s.airHz, 0.7f, airDb);
         ch.split.set (sampleRate, s.xLow, s.xHigh);
@@ -129,6 +132,11 @@ void DrumProcessor::process (juce::AudioBuffer<float>& buffer, const DrumSetting
         {
             l = left.body.process (l);
             r = right.body.process (r);
+        }
+        if (std::abs (s.boxDb) > 0.05f)
+        {
+            l = left.box.process (l);
+            r = right.box.process (r);
         }
         if (std::abs (s.presenceDb + s.snap * 3.f) > 0.05f)
         {
@@ -218,6 +226,28 @@ void DrumProcessor::process (juce::AudioBuffer<float>& buffer, const DrumSetting
     left.crushTone.setHighpass (procSr, 400.f + s.crushTone * 8000.f, 0.707f);
     right.crushTone.setHighpass (procSr, 400.f + s.crushTone * 8000.f, 0.707f);
 
+    const bool smileOn = s.smileLowDb > 0.05f || s.smileAirDb > 0.05f;
+    const bool smashOn = s.smashRatio > 1.02f;
+    const bool parallel = crushMix > 0.001f && (crushDrive > 0.001f || smileOn || smashOn);
+    VCASettings smashSettings;
+    smashSettings.enabled = smashOn;
+    smashSettings.thresholdDb = s.smashThreshold;
+    smashSettings.ratio = std::clamp (s.smashRatio, 1.f, 10.f);
+    smashSettings.attackSec = 0.005f;
+    smashSettings.releaseSec = 0.14f;
+    smashSettings.kneeDb = 3.f;
+    smashSettings.mix = 1.f;
+    const float smashA = onePoleCoef (smashSettings.attackSec, procSr);
+    const float smashR = onePoleCoef (smashSettings.releaseSec, procSr);
+    smash.prepare (procSr, 40.f);
+    if (smileOn)
+    {
+        smileLowL.setLowShelf (procSr, 80.f, 0.7f, s.smileLowDb);
+        smileLowR.setLowShelf (procSr, 80.f, 0.7f, s.smileLowDb);
+        smileAirL.setPeak (procSr, 3200.f, 0.55f, s.smileAirDb);
+        smileAirR.setPeak (procSr, 3200.f, 0.55f, s.smileAirDb);
+    }
+
     oversampling.process (buffer, factor, [&] (juce::dsp::AudioBlock<float> block)
     {
         auto* l = block.getChannelPointer (0);
@@ -251,14 +281,26 @@ void DrumProcessor::process (juce::AudioBuffer<float>& buffer, const DrumSetting
             if (runGlue)
                 glue.process (a, b, gs, gA, gR);
 
-            if (crushMix > 0.001f && crushDrive > 0.001f)
+            if (parallel)
             {
-                float fa = left.crushTone.process (a);
-                float fb = right.crushTone.process (b);
-                const float crushedA = crushSample (a * (0.65f + 0.35f * s.crushTone) + fa * (1.f - s.crushTone), crushDrive);
-                const float crushedB = crushSample (b * (0.65f + 0.35f * s.crushTone) + fb * (1.f - s.crushTone), crushDrive);
-                a = mixDryWet (a, crushedA, crushMix);
-                b = mixDryWet (b, crushedB, crushMix);
+                float wa = a;
+                float wb = b;
+                if (smashOn)
+                    smash.process (wa, wb, smashSettings, smashA, smashR);
+                if (smileOn)
+                {
+                    wa = smileAirL.process (smileLowL.process (wa));
+                    wb = smileAirR.process (smileLowR.process (wb));
+                }
+                if (crushDrive > 0.001f)
+                {
+                    const float fa = left.crushTone.process (wa);
+                    const float fb = right.crushTone.process (wb);
+                    wa = crushSample (wa * (0.65f + 0.35f * s.crushTone) + fa * (1.f - s.crushTone), crushDrive);
+                    wb = crushSample (wb * (0.65f + 0.35f * s.crushTone) + fb * (1.f - s.crushTone), crushDrive);
+                }
+                a = mixDryWet (a, wa, crushMix);
+                b = mixDryWet (b, wb, crushMix);
             }
 
             l[i] = sane (a);
@@ -268,5 +310,6 @@ void DrumProcessor::process (juce::AudioBuffer<float>& buffer, const DrumSetting
 
     meters.gr = runGlue ? glue.grDb : (magOn && magVca ? magnetic.vca.grDb : 0.f);
     meters.fluxVu = magOn ? magnetic.fluxVu : 0.f;
+    meters.sidechain = 0;
 }
 }

@@ -3,6 +3,7 @@
 #include "../../Core/ProcessContext.h"
 #include "../../DSP/Delay/DelayEngine.h"
 #include "../../DSP/Dynamics/VCACompressor.h"
+#include "../../DSP/EnvelopeFollowers/EnvelopeFollower.h"
 #include "../../DSP/Filters/Biquad.h"
 #include "../../DSP/Reverb/ReverbEngine.h"
 #include "../../DSP/Sampler/ConverterColour.h"
@@ -19,7 +20,8 @@ struct SampleSettings
     float inputDb = 0.f;
     float dust = 0.f, warmth = 0.f, filter = 0.f, body = 0.f, wobble = 0.f, space = 0.f, width = 0.f, pocket = 0.f;
     int bassRole = 2;
-    float hpfHz = 20.f, lpfHz = 20000.f, tilt = 0.f, presenceDb = 0.f, bodyDb = 0.f;
+    float hpfHz = 20.f, lpfHz = 20000.f, lpfQ = 0.7f, drift = 0.f, tilt = 0.f, presenceDb = 0.f, bodyDb = 0.f;
+    float snareHz = 3200.f, snareDb = 0.f, kickDepth = 0.f;
     float bassLane = 0.f, bassLaneHz = 120.f;
     int samplerMode = 0;
     float samplerRate = 48000.f, samplerBits = 16.f, samplerMix = 0.f;
@@ -55,14 +57,15 @@ class SampleProcessor
 public:
     void prepare (double sampleRate, int maxBlock);
     void reset();
-    void process (juce::AudioBuffer<float>& buffer, const SampleSettings& settings, const HostClock& clock, BlockMeters& meters);
+    void process (juce::AudioBuffer<float>& buffer, const SampleSettings& settings, const HostClock& clock,
+                  const float* sideL, const float* sideR, int sideChannels, BlockMeters& meters);
     int latencyFor (int factor) const;
     int maxLatency() const;
 
 private:
     double sampleRate = 48000.0;
     double sampleCursor = 0.0;
-    Biquad hpfL, hpfR, lpfL, lpfR, tiltLoL, tiltLoR, tiltHiL, tiltHiR, bodyL, bodyR, presL, presR;
+    Biquad hpfL, hpfR, lpfL, lpfR, tiltLoL, tiltLoR, tiltHiL, tiltHiR, bodyL, bodyR, presL, presR, snareL, snareR;
     Biquad laneL, laneR, monoL, monoR, cabL, cabR;
     DcBlock dcL, dcR;
     SamplerColour samplerL, samplerR;
@@ -79,5 +82,8 @@ private:
     std::vector<float> preL, preR;
     int preWrite = 0;
     float gateGain = 1.f;
+    EnvelopeFollower sideEnv;
+    int sideHold = 0;
+    double driftPhase = 0.0;
 };
 }

@@ -26,6 +26,8 @@ Sample pages: OVERVIEW, TONE, SAMPLER, ANALOGUE, VINYL, DYNAMICS, MAGNETIC, STER
 
 Bass pages: OVERVIEW, TONE, RECORD FILTER, SAMPLER, HARMONICS, ENVELOPE, DYNAMICS, KICK SPACE, STEREO, OUTPUT, ANALYZE. KICK SPACE can read NO SIDECHAIN CONNECTED.
 
+Drum TONE, Sample TONE, and Bass TONE draw the magnitude of the filters that are actually in the path, from 20 Hz to 20 kHz. Flat controls draw a flat line. The LOW / BODY / EDGE meters, and the sample REV / DLY / GR meters, sit on ANALYZE only so they stay off the knobs. New controls are named by the job: Box, Smile Low, Smile Air, Snare Pocket, Filter Q, Drift, Kick Note, and Kick Pocket. Smile and smash follow Crush Mix.
+
 The preset menu lists only the presets for the current mode. Factory data is 16 drum, 43 sample, and 37 bass programs. Names and the one-line description for each program are in `Source/Parameters/FactoryPresets.cpp`. Each program stores a full parameter set for its mode. Clean / Neutral is present in all three modes.
 
 This UI was not screenshot-checked on a Retina display. There is no browser harness for the native editor.

@@ -73,6 +73,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addFloat (p, drumPresenceDb, "Presence dB", -6.f, 6.f, 0.f);
     addFloat (p, drumAirHz, "Air Hz", 6000.f, 18000.f, 12000.f, 0.5f);
     addFloat (p, drumAirDb, "Air dB", -12.f, 6.f, 0.f);
+    addFloat (p, drumBoxHz, "Box Hz", 150.f, 500.f, 320.f);
+    addFloat (p, drumBoxQ, "Box Q", 0.5f, 2.f, 1.f);
+    addFloat (p, drumBoxDb, "Box", -8.f, 3.f, 0.f);
     addFloat (p, drumXLow, "Low Crossover", 60.f, 400.f, 140.f);
     addFloat (p, drumXHigh, "High Crossover", 800.f, 8000.f, 2500.f, 0.5f);
     addFloat (p, drumLowAttack, "Low Attack", -1.f, 1.f, 0.f);
@@ -102,6 +105,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addFloat (p, drumCrushDrive, "Crush Drive", 0.f, 1.f, 0.f);
     addFloat (p, drumCrushMix, "Crush Mix", 0.f, 1.f, 0.f);
     addFloat (p, drumCrushTone, "Crush Tone", 0.f, 1.f, 0.5f);
+    addFloat (p, drumSmashThreshold, "Smash Threshold", -36.f, 0.f, -24.f);
+    addFloat (p, drumSmashRatio, "Smash Ratio", 1.f, 10.f, 1.f);
+    addFloat (p, drumSmileLow, "Smile Low", 0.f, 8.f, 0.f);
+    addFloat (p, drumSmileAir, "Smile Air", 0.f, 8.f, 0.f);
     addChoice (p, drumMagRouting, "Magnetic Routing", { "Replace Glue", "Flux Only", "Stack Advanced" }, 0);
     addMag (p, drumMagOn, drumMagThreshold, drumMagRatio, drumMagTiming, drumMagMakeup, drumMagFlux,
             drumMagIntensity, drumMagTransformer, drumMagOutput, drumMagMix);
@@ -117,9 +124,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addChoice (p, sampleBassRole, "Bass Role", { "Separate Bass", "Sample Has Bass", "Full" }, 2);
     addFloat (p, sampleHpf, "Sample HPF", 20.f, 400.f, 20.f, 0.5f);
     addFloat (p, sampleLpf, "Sample LPF", 1000.f, 20000.f, 20000.f, 0.4f);
+    addFloat (p, sampleLpfQ, "Filter Q", 0.5f, 4.f, 0.7f);
+    addFloat (p, sampleDrift, "Drift", 0.f, 1.f, 0.f);
     addFloat (p, sampleTilt, "Tilt", -6.f, 6.f, 0.f);
     addFloat (p, samplePresence, "Presence", -6.f, 6.f, 0.f);
     addFloat (p, sampleBodyDb, "Body dB", -6.f, 6.f, 0.f);
+    addFloat (p, sampleSnareHz, "Pocket Hz", 2000.f, 5000.f, 3200.f);
+    addFloat (p, sampleSnareDb, "Snare Pocket", -8.f, 3.f, 0.f);
+    addFloat (p, sampleKickDepth, "Kick Pocket", 0.f, 1.f, 0.f);
     addFloat (p, sampleBassLane, "Bass Lane", 0.f, 1.f, 0.f);
     addFloat (p, sampleBassLaneHz, "Bass Lane Hz", 60.f, 250.f, 120.f);
     addChoice (p, sampleSamplerMode, "Sample Sampler", { "Off", "Warm", "Dusty", "Rack", "Clean" }, 0);
@@ -203,6 +215,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addFloat (p, bassMonoHz, "Mono Low", 20.f, 200.f, 120.f);
     addFloat (p, bassKickDepth, "Kick Depth", 0.f, 1.f, 0.f);
     addFloat (p, bassKickSens, "Kick Sensitivity", 0.f, 1.f, 0.2f);
+    addFloat (p, bassKickAttack, "Duck Attack", 1.f, 40.f, 3.f);
+    addFloat (p, bassKickRelease, "Duck Release", 40.f, 500.f, 120.f);
+    addFloat (p, bassKickNoteHz, "Kick Note Hz", 45.f, 100.f, 70.f);
+    addFloat (p, bassKickNoteDb, "Kick Note", -8.f, 0.f, 0.f);
     addFloat (p, bassOut, "Bass Output", -12.f, 12.f, 0.f);
 
     return { p.begin(), p.end() };

@@ -43,10 +43,12 @@ BoomBapMixAudioProcessor::BoomBapMixAudioProcessor()
         drumHighAttack, drumHighSustain, drumSamplerMode, drumSamplerRate, drumSamplerBits, drumSamplerMix,
         drumColourMode, drumColourDrive, drumColourMix, drumGlueOn, drumGlueThreshold, drumGlueRatio, drumGlueAttack,
         drumGlueRelease, drumGlueKnee, drumGlueHpf, drumGlueMakeup, drumGlueMix, drumCrushDrive, drumCrushMix, drumCrushTone,
+        drumSmashThreshold, drumSmashRatio, drumSmileLow, drumSmileAir, drumBoxHz, drumBoxQ, drumBoxDb,
         drumMagRouting, drumMagOn, drumMagThreshold, drumMagRatio, drumMagTiming, drumMagMakeup, drumMagFlux,
         drumMagIntensity, drumMagTransformer, drumMagOutput, drumMagMix,
         sampleDust, sampleWarmth, sampleFilter, sampleBody, sampleWobble, sampleSpace, sampleWidth, samplePocket,
-        sampleBassRole, sampleHpf, sampleLpf, sampleTilt, samplePresence, sampleBodyDb, sampleBassLane, sampleBassLaneHz,
+        sampleBassRole, sampleHpf, sampleLpf, sampleLpfQ, sampleDrift, sampleTilt, samplePresence, sampleBodyDb,
+        sampleSnareHz, sampleSnareDb, sampleKickDepth, sampleBassLane, sampleBassLaneHz,
         sampleSamplerMode, sampleSamplerRate, sampleSamplerBits, sampleSamplerMix, sampleColourMode, sampleColourDrive, sampleColourMix,
         sampleModMode, sampleModRate, sampleModDepth, sampleModMix, sampleVinyl, sampleWow, sampleFlutter,
         sampleDynOn, sampleDynThreshold, sampleDynRatio, sampleDynAttack, sampleDynRelease, sampleDynMix,
@@ -59,7 +61,8 @@ BoomBapMixAudioProcessor::BoomBapMixAudioProcessor()
         bassWeight, bassWarmth, bassThump, bassTight, bassGrit, bassBody, bassPluck, bassFilter, bassKick, bassBlend,
         bassSource, bassCutoff, bassReso, bassHarm, bassOctave, bassPluckAmt, bassDecayAmt, bassDynOn, bassDynThreshold,
         bassDynRatio, bassDynAttack, bassDynRelease, bassSamplerMode, bassSamplerRate, bassSamplerBits, bassSamplerMix,
-        bassColourMode, bassColourDrive, bassColourMix, bassMonoHz, bassKickDepth, bassKickSens, bassOut
+        bassColourMode, bassColourDrive, bassColourMix, bassMonoHz, bassKickDepth, bassKickSens,
+        bassKickAttack, bassKickRelease, bassKickNoteHz, bassKickNoteDb, bassOut
     };
 
     for (const char* id : ids)
@@ -156,6 +159,9 @@ bbm::DrumSettings BoomBapMixAudioProcessor::makeDrum (int os) const
     s.presenceDb = value (drumPresenceDb);
     s.airHz = value (drumAirHz, 12000.f);
     s.airDb = value (drumAirDb);
+    s.boxHz = value (drumBoxHz, 320.f);
+    s.boxQ = value (drumBoxQ, 1.f);
+    s.boxDb = value (drumBoxDb);
     s.xLow = value (drumXLow, 140.f);
     s.xHigh = value (drumXHigh, 2500.f);
     s.lowAttack = value (drumLowAttack);
@@ -185,6 +191,10 @@ bbm::DrumSettings BoomBapMixAudioProcessor::makeDrum (int os) const
     s.crushDrive = value (drumCrushDrive);
     s.crushMix = value (drumCrushMix);
     s.crushTone = value (drumCrushTone, 0.5f);
+    s.smashThreshold = value (drumSmashThreshold, -24.f);
+    s.smashRatio = value (drumSmashRatio, 1.f);
+    s.smileLowDb = value (drumSmileLow);
+    s.smileAirDb = value (drumSmileAir);
     s.magEnabled = value (drumMagOn) > 0.5f;
     s.magRouting = (int) std::lround (value (drumMagRouting));
     s.magThreshold = value (drumMagThreshold, -18.f);
@@ -216,9 +226,14 @@ bbm::SampleSettings BoomBapMixAudioProcessor::makeSample (int os) const
     s.bassRole = (int) std::lround (value (sampleBassRole, 2.f));
     s.hpfHz = value (sampleHpf, 20.f);
     s.lpfHz = value (sampleLpf, 20000.f);
+    s.lpfQ = value (sampleLpfQ, 0.7f);
+    s.drift = value (sampleDrift);
     s.tilt = value (sampleTilt);
     s.presenceDb = value (samplePresence);
     s.bodyDb = value (sampleBodyDb);
+    s.snareHz = value (sampleSnareHz, 3200.f);
+    s.snareDb = value (sampleSnareDb);
+    s.kickDepth = value (sampleKickDepth);
     s.bassLane = value (sampleBassLane);
     s.bassLaneHz = value (sampleBassLaneHz, 120.f);
     s.samplerMode = (int) std::lround (value (sampleSamplerMode));
@@ -318,6 +333,10 @@ bbm::BassSettings BoomBapMixAudioProcessor::makeBass (int os) const
     s.monoHz = value (bassMonoHz, 120.f);
     s.kickDepth = value (bassKickDepth);
     s.kickSens = value (bassKickSens, 0.2f);
+    s.kickAttackMs = value (bassKickAttack, 3.f);
+    s.kickReleaseMs = value (bassKickRelease, 120.f);
+    s.kickNoteHz = value (bassKickNoteHz, 70.f);
+    s.kickNoteDb = value (bassKickNoteDb);
     s.outputDb = value (bassOut);
     s.osFactor = os;
     return s;
@@ -415,7 +434,7 @@ void BoomBapMixAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
             if (mode == 0)
                 drum.process (view, makeDrum (os), meters);
             else if (mode == 1)
-                sample.process (view, makeSample (os), clock, meters);
+                sample.process (view, makeSample (os), clock, scL, scR, scCh, meters);
             else
                 bass.process (view, scL, scR, scCh, makeBass (os), meters);
         };

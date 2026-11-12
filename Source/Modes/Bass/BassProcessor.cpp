@@ -39,6 +39,7 @@ void BassProcessor::prepare (double sr, int maximumBlock)
 void BassProcessor::reset()
 {
     lpfL.reset(); lpfR.reset(); lowL.reset(); lowR.reset(); bodyL.reset(); bodyR.reset();
+    kickNoteL.reset(); kickNoteR.reset();
     monoL.reset(); monoR.reset(); cabL.reset(); cabR.reset();
     dcL.reset(); dcR.reset();
     envL.reset(); envR.reset();
@@ -84,6 +85,8 @@ void BassProcessor::process (juce::AudioBuffer<float>& buffer, const float* side
     lowR.setLowShelf (sampleRate, 70.f, 0.7f, weightDb);
     bodyL.setPeak (sampleRate, 220.f, 0.8f, bodyDb);
     bodyR.setPeak (sampleRate, 220.f, 0.8f, bodyDb);
+    kickNoteL.setPeak (sampleRate, s.kickNoteHz, 2.2f, s.kickNoteDb);
+    kickNoteR.setPeak (sampleRate, s.kickNoteHz, 2.2f, s.kickNoteDb);
     monoL.setLowpass (sampleRate, std::max (40.f, s.monoHz), 0.707f);
     monoR.setLowpass (sampleRate, std::max (40.f, s.monoHz), 0.707f);
 
@@ -120,6 +123,11 @@ void BassProcessor::process (juce::AudioBuffer<float>& buffer, const float* side
         {
             l = bodyL.process (l);
             r = bodyR.process (r);
+        }
+        if (s.kickNoteDb < -0.05f)
+        {
+            l = kickNoteL.process (l);
+            r = kickNoteR.process (r);
         }
         l = envL.process (l, pluck, 0.f, decay, fastA, fastR, slowA, slowR);
         r = envR.process (r, pluck, 0.f, decay, fastA, fastR, slowA, slowR);
@@ -193,8 +201,8 @@ void BassProcessor::process (juce::AudioBuffer<float>& buffer, const float* side
     ds.mix = 1.f;
     const float dA = onePoleCoef (ds.attackSec, sr);
     const float dR = onePoleCoef (ds.releaseSec, sr);
-    const float sideCoefA = onePoleCoef (0.003f, sr);
-    const float sideCoefR = onePoleCoef (0.12f, sr);
+    const float sideCoefA = onePoleCoef (std::max (0.001f, s.kickAttackMs * 0.001f), sr);
+    const float sideCoefR = onePoleCoef (std::max (0.02f, s.kickReleaseMs * 0.001f), sr);
     const float depth = std::clamp (s.kickDepth + s.kick, 0.f, 1.f);
     const float outGain = dbToGain (s.outputDb);
     const float blend = std::clamp (s.blend, 0.f, 1.f);
