@@ -27,3 +27,23 @@ The bundle was not copied into `C:\Program Files\Common Files\VST3`. No DAW load
 | Retina screenshot of the editor | Not run. |
 
 Do not treat this report as a host certification or a universal binary.
+
+## Boom Bap Master
+
+Date: 2026-11-12. Same machine, compiler, SDK, generator, and JUCE tag as the Mix build above.
+
+Result: **passed**. One configure produced both VST3s. Mix sources were not edited.
+
+VST3 bundle:
+
+`build\windows-x64\BoomBapMaster_artefacts\Release\VST3\Boom Bap Master.vst3`
+
+Offline Master DSP tests: **passed**, exit code 0. The existing Mix tests were run again and still passed. Both logs are in `docs/TEST_MATRIX.md`.
+
+| Check | Result |
+| --- | --- |
+| Studio One 7 session | Not run. Studio One is not installed on this machine. |
+| Apple Silicon / arm64 bundle | Not run. `Scripts/build-macos.sh` lists both plugins and was not executed. |
+| Notarisation or Developer ID signing | Not run. |
+
+The Master loudness readout is a working guide, not a certified EBU meter. Sampler, console, and tape are original models, not measured clones.

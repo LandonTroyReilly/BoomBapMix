@@ -74,3 +74,61 @@ target_link_libraries(BoomBapMixTests PRIVATE
     juce::juce_dsp
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
+
+set(BBMA_SOURCES
+    Source/Master/PluginProcessor.cpp
+    Source/Master/Parameters/ParameterLayout.cpp
+    Source/Master/Parameters/FactoryPresets.cpp)
+
+juce_add_plugin(BoomBapMaster
+    COMPANY_NAME "Boom Bap Studio"
+    BUNDLE_ID com.boombapstudio.boombapmaster
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    PLUGIN_MANUFACTURER_CODE BbSt
+    PLUGIN_CODE BbMa
+    FORMATS VST3
+    PRODUCT_NAME "Boom Bap Master"
+    VST3_CATEGORIES Mastering)
+
+target_sources(BoomBapMaster PRIVATE
+    ${BBMA_SOURCES}
+    Source/Master/PluginEditor.cpp
+    Source/UI/LookAndFeel.cpp)
+
+target_include_directories(BoomBapMaster PRIVATE Source/Master Source)
+
+target_compile_definitions(BoomBapMaster PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_link_libraries(BoomBapMaster PRIVATE
+    juce::juce_audio_utils
+    juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+juce_add_console_app(BoomBapMasterTests PRODUCT_NAME "BoomBapMasterTests")
+
+target_sources(BoomBapMasterTests PRIVATE
+    ${BBMA_SOURCES}
+    Tests/Master/MasterTests.cpp
+    Tests/Master/HeadlessEditor.cpp)
+
+target_include_directories(BoomBapMasterTests PRIVATE Source/Master Source)
+
+target_compile_definitions(BoomBapMasterTests PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_link_libraries(BoomBapMasterTests PRIVATE
+    juce::juce_audio_utils
+    juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)

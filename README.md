@@ -1,6 +1,8 @@
 # Boom Bap Mix
 
-One VST3 with three processing modes: **DRUM MIX**, **SAMPLE MIX**, and **BASS MIX**. Only the selected mode runs. The other two keep their parameters. Switching modes crossfades and does not change the reported plug-in delay.
+One Windows configure builds two VST3s. **Boom Bap Mix** is the three-mode mix plugin. **Boom Bap Master** is a separate stereo mastering insert. Mix sources are not shared into the Master target.
+
+Boom Bap Mix has three processing modes: **DRUM MIX**, **SAMPLE MIX**, and **BASS MIX**. Only the selected mode runs. The other two keep their parameters. Switching modes crossfades and does not change the reported plug-in delay.
 
 This is original processing. It is not a measured clone of a sampler, tape machine, or hardware compressor.
 
@@ -12,11 +14,13 @@ Requirements used here: Windows 11 x64, Visual Studio 2022 Build Tools (MSVC 14.
 .\Scripts\build-windows.ps1
 ```
 
-That configures `build\windows-x64` with the Visual Studio 2022 x64 generator and builds the Release VST3 plus the offline test app.
+That configures `build\windows-x64` with the Visual Studio 2022 x64 generator and builds both Release VST3s plus both offline test apps.
 
-The plug-in from the successful Release build is:
+The plug-ins from the successful Release build are:
 
 `build\windows-x64\BoomBapMix_artefacts\Release\VST3\Boom Bap Mix.vst3`
+
+`build\windows-x64\BoomBapMaster_artefacts\Release\VST3\Boom Bap Master.vst3`
 
 `COPY_PLUGIN_AFTER_BUILD` is off, so the bundle stays in `build\`. To try it in a host, copy that `.vst3` bundle to:
 
@@ -28,7 +32,9 @@ The plug-in from the successful Release build is:
 build\windows-x64\BoomBapMixTests_artefacts\Release\BoomBapMixTests.exe
 ```
 
-The log from the run on this machine is in `docs/TEST_MATRIX.md`. Host, Apple Silicon, and signing notes are in `docs/HOST_TEST_REPORT.md`.
+The logs from the runs on this machine are in `docs/TEST_MATRIX.md`. Host, Apple Silicon, and signing notes are in `docs/HOST_TEST_REPORT.md`.
+
+Boom Bap Master is stereo in and out, with no sidechain and no MIDI. First load is unity: every stage is off and the meters stay live. Sampler, console, and tape are original models of the documented behaviour, not measured clones. The loudness numbers are a working guide, not a certified EBU meter.
 
 ## What was not run
 
