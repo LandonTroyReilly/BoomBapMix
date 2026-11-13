@@ -132,3 +132,121 @@ target_link_libraries(BoomBapMasterTests PRIVATE
     juce::juce_dsp
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
+
+set(BBSC_SOURCES
+    Source/Scratch/PluginProcessor.cpp
+    Source/Scratch/Parameters/ParameterLayout.cpp
+    Source/Scratch/Index/FolderIndex.cpp)
+
+juce_add_plugin(BoomBapScratch
+    COMPANY_NAME "Boom Bap Studio"
+    BUNDLE_ID com.boombapstudio.boombapscratch
+    IS_SYNTH TRUE
+    NEEDS_MIDI_INPUT TRUE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    PLUGIN_MANUFACTURER_CODE BbSt
+    PLUGIN_CODE BbSc
+    FORMATS VST3
+    PRODUCT_NAME "Boom Bap Scratch"
+    VST3_CATEGORIES Instrument)
+
+target_sources(BoomBapScratch PRIVATE
+    ${BBSC_SOURCES}
+    Source/Scratch/PluginEditor.cpp
+    Source/UI/LookAndFeel.cpp)
+
+target_include_directories(BoomBapScratch PRIVATE Source/Scratch Source)
+
+target_compile_definitions(BoomBapScratch PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_link_libraries(BoomBapScratch PRIVATE
+    juce::juce_audio_utils
+    juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+juce_add_console_app(BoomBapScratchTests PRODUCT_NAME "BoomBapScratchTests")
+
+target_sources(BoomBapScratchTests PRIVATE
+    ${BBSC_SOURCES}
+    Tests/Scratch/ScratchTests.cpp
+    Tests/Scratch/HeadlessEditor.cpp)
+
+target_include_directories(BoomBapScratchTests PRIVATE Source/Scratch Source)
+
+target_compile_definitions(BoomBapScratchTests PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_link_libraries(BoomBapScratchTests PRIVATE
+    juce::juce_audio_utils
+    juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+set(BBHM_SOURCES
+    Source/Harmonics/PluginProcessor.cpp
+    Source/Harmonics/Parameters/ParameterLayout.cpp
+    Source/Harmonics/Parameters/FactoryPresets.cpp)
+
+juce_add_plugin(BoomBapHarmonics
+    COMPANY_NAME "Boom Bap Studio"
+    BUNDLE_ID com.boombapstudio.boombapharmonics
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    PLUGIN_MANUFACTURER_CODE BbSt
+    PLUGIN_CODE BbHm
+    FORMATS VST3
+    PRODUCT_NAME "Boom Bap Harmonics"
+    VST3_CATEGORIES Fx)
+
+target_sources(BoomBapHarmonics PRIVATE
+    ${BBHM_SOURCES}
+    Source/Harmonics/PluginEditor.cpp
+    Source/UI/LookAndFeel.cpp)
+
+target_include_directories(BoomBapHarmonics PRIVATE Source/Harmonics Source)
+
+target_compile_definitions(BoomBapHarmonics PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_link_libraries(BoomBapHarmonics PRIVATE
+    juce::juce_audio_utils
+    juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+juce_add_console_app(BoomBapHarmonicsTests PRODUCT_NAME "BoomBapHarmonicsTests")
+
+target_sources(BoomBapHarmonicsTests PRIVATE
+    ${BBHM_SOURCES}
+    Tests/Harmonics/HarmonicsTests.cpp
+    Tests/Harmonics/HeadlessEditor.cpp)
+
+target_include_directories(BoomBapHarmonicsTests PRIVATE Source/Harmonics Source)
+
+target_compile_definitions(BoomBapHarmonicsTests PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_link_libraries(BoomBapHarmonicsTests PRIVATE
+    juce::juce_audio_utils
+    juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+include(cmake/NewPlugins.cmake)

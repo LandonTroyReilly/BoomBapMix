@@ -1,0 +1,157 @@
+#include "PluginProcessor.h"
+
+#include "Common/Music.h"
+
+#include <cmath>
+#include <iostream>
+#include <vector>
+
+namespace
+{
+int failures = 0;
+
+void expect (bool ok, const char* name)
+{
+    std::cout << (ok ? "PASS " : "FAIL ") << name << "\n";
+    if (! ok)
+        ++failures;
+}
+
+void setRaw (BoomBapNoiseAudioProcessor& p, const char* id, float raw)
+{
+    if (auto* parameter = dynamic_cast<juce::RangedAudioParameter*> (p.apvts.getParameter (id)))
+        parameter->setValueNotifyingHost (parameter->convertTo0to1 (raw));
+}
+
+void render (BoomBapNoiseAudioProcessor& p, juce::AudioBuffer<float>& buffer, int block)
+{
+    juce::MidiBuffer midi;
+    int done = 0;
+    while (done < buffer.getNumSamples())
+    {
+        const int n = std::min (block, buffer.getNumSamples() - done);
+        juce::AudioBuffer<float> chunk (2, n);
+        for (int i = 0; i < n; ++i)
+        {
+            chunk.setSample (0, i, buffer.getSample (0, done + i));
+            chunk.setSample (1, i, buffer.getSample (1, done + i));
+        }
+        p.processBlock (chunk, midi);
+        for (int i = 0; i < n; ++i)
+        {
+            buffer.setSample (0, done + i, chunk.getSample (0, i));
+            buffer.setSample (1, done + i, chunk.getSample (1, i));
+        }
+        done += n;
+    }
+}
+
+float noiseRms (const juce::AudioBuffer<float>& out, const juce::AudioBuffer<float>& in, int from)
+{
+    double energy = 0.0;
+    int count = 0;
+    for (int i = from; i < out.getNumSamples(); ++i)
+    {
+        const double d = (double) out.getSample (0, i) - (double) in.getSample (0, i);
+        energy += d * d;
+        ++count;
+    }
+    return count > 0 ? (float) std::sqrt (energy / (double) count) : 0.f;
+}
+}
+
+int main()
+{
+    {
+        BoomBapNoiseAudioProcessor p;
+        p.prepareToPlay (48000.0, 256);
+        juce::AudioBuffer<float> buffer (2, 256);
+        for (int i = 0; i < 256; ++i)
+        {
+            buffer.setSample (0, i, 0.2f);
+            buffer.setSample (1, i, -0.1f);
+        }
+        const auto input = buffer;
+        render (p, buffer, 128);
+        bool same = true;
+        for (int ch = 0; ch < 2 && same; ++ch)
+            for (int i = 0; i < 256; ++i)
+                same = same && buffer.getSample (ch, i) == input.getSample (ch, i);
+        expect (same, "all layers off is an exact copy");
+        expect (p.diskReads() == 0, "processBlock does not read the disk");
+    }
+
+    {
+        auto make = [] (int seed, int block)
+        {
+            BoomBapNoiseAudioProcessor p;
+            setRaw (p, "nz.seed", (float) seed);
+            setRaw (p, "nz.l1.type", 2.f);
+            setRaw (p, "nz.l1.level", -12.f);
+            setRaw (p, "nz.duck", 0.f);
+            p.prepareToPlay (48000.0, block);
+            juce::AudioBuffer<float> buffer (2, 1024);
+            buffer.clear();
+            render (p, buffer, block);
+            return buffer;
+        };
+        const auto a = make (11, 128);
+        const auto b = make (11, 1024);
+        const auto c = make (99, 128);
+        bool same = true;
+        bool finite = true;
+        double diff = 0.0;
+        for (int i = 0; i < 1024; ++i)
+        {
+            same = same && a.getSample (0, i) == b.getSample (0, i);
+            finite = finite && std::isfinite (a.getSample (0, i));
+            diff += std::abs (a.getSample (0, i) - c.getSample (0, i));
+        }
+        expect (same, "the same seed matches across block sizes");
+        expect (diff > 0.5, "a different seed changes the noise");
+        expect (finite, "noise stays finite");
+    }
+
+    {
+        auto bed = [] (float input)
+        {
+            BoomBapNoiseAudioProcessor p;
+            setRaw (p, "nz.l1.type", 2.f);
+            setRaw (p, "nz.l1.level", -12.f);
+            setRaw (p, "nz.duck", 1.f);
+            p.prepareToPlay (48000.0, 256);
+            juce::AudioBuffer<float> buffer (2, 24000);
+            for (int i = 0; i < buffer.getNumSamples(); ++i)
+            {
+                buffer.setSample (0, i, input);
+                buffer.setSample (1, i, input);
+            }
+            const auto dry = buffer;
+            render (p, buffer, 256);
+            return noiseRms (buffer, dry, 12000);
+        };
+        expect (bed (0.5f) < bed (0.f) * 0.6f, "a hot input ducks the noise");
+    }
+
+    {
+        BoomBapNoiseAudioProcessor p;
+        setRaw (p, "nz.l1.type", 3.f);
+        setRaw (p, "nz.l1.level", -6.f);
+        setRaw (p, "nz.mains", 0.f);
+        setRaw (p, "nz.duck", 0.f);
+        p.prepareToPlay (48000.0, 256);
+        juce::AudioBuffer<float> buffer (2, 48000);
+        buffer.clear();
+        render (p, buffer, 256);
+        std::vector<float> mono ((size_t) buffer.getNumSamples());
+        for (int i = 0; i < buffer.getNumSamples(); ++i)
+            mono[(size_t) i] = buffer.getSample (0, i);
+        const float at50 = boom::sineMag (mono.data(), (int) mono.size(), 50.f, 48000.f);
+        const float at200 = boom::sineMag (mono.data(), (int) mono.size(), 200.f, 48000.f);
+        expect (at50 > at200 * 4.f, "50 Hz hum is stronger at 50 Hz than at 200 Hz");
+    }
+
+    if (failures == 0)
+        std::cout << "ALL NOISE TESTS PASSED\n";
+    return failures == 0 ? 0 : 1;
+}
