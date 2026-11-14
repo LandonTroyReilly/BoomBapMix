@@ -21,7 +21,7 @@ The bundle was not copied into `C:\Program Files\Common Files\VST3`. No DAW load
 | Check | Result |
 | --- | --- |
 | Studio One session | Not run. Studio One is not installed on this machine. |
-| Apple Silicon / arm64 bundle | Not run. `Scripts/build-macos.sh` was not executed. |
+| Apple Silicon / arm64 bundle | Not run. `Scripts/build-macos.sh` builds the arm64 VST3s and the selectable installer. It was not executed on this machine. |
 | Notarisation or Developer ID signing | Not run. |
 | pluginval | Not run. |
 | Retina screenshot of the editor | Not run. |

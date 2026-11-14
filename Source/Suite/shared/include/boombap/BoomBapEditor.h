@@ -1,0 +1,56 @@
+#pragma once
+
+#include "BoomBapProcessor.h"
+
+namespace boombap
+{
+
+class BoomBapEditor : public juce::AudioProcessorEditor,
+                      private juce::Timer
+{
+public:
+    explicit BoomBapEditor (BoomBapProcessor&);
+    ~BoomBapEditor() override;
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+private:
+    class LookAndFeel;
+    class MomentaryButton;
+
+    void timerCallback() override;
+    void buildControls();
+
+    BoomBapProcessor& processor;
+    std::unique_ptr<LookAndFeel> lookAndFeel;
+
+    juce::Label title;
+    juce::ComboBox presetBox;
+    juce::TextButton bypassButton { "Bypass" };
+    std::unique_ptr<juce::TextButton> engageButton;
+    std::unique_ptr<MomentaryButton> throwButton;
+
+    struct Cell
+    {
+        juce::Label label;
+        juce::Component* control = nullptr;
+    };
+
+    std::vector<std::unique_ptr<Cell>> cells;
+    std::vector<std::unique_ptr<juce::Slider>> sliders;
+    std::vector<std::unique_ptr<juce::ComboBox>> choices;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> engageAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> throwAttachment;
+    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> sliderAttachments;
+    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>> choiceAttachments;
+
+    juce::Rectangle<int> meterArea;
+    float peakShown = 0.f;
+    bool updatingPreset = false;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BoomBapEditor)
+};
+
+} // namespace boombap

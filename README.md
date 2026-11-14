@@ -1,6 +1,6 @@
 # Boom Bap Mix
 
-One Windows configure builds eleven VST3s. **Boom Bap Mix** is the three-mode mix plugin. **Boom Bap Master** is a separate stereo mastering insert. **Boom Bap Scratch** is a separate instrument for cutting a vocal phrase like a turntable. **Boom Bap Harmonics** is a separate six-slot saturation rack. Seven more products sit beside them: Drum Punch, Master Spectrum, Noise, Magnetismus, Bassline, Sample Match, and Sample Synth. Mix, Master, Scratch, and Harmonics sources were not edited for those seven.
+One Windows configure builds eighteen VST3s. **Boom Bap Mix** is the three-mode mix plugin. **Boom Bap Master** is a separate stereo mastering insert. **Boom Bap Scratch** is a separate instrument for cutting a vocal phrase like a turntable. **Boom Bap Harmonics** is a separate six-slot saturation rack. Seven more products sit beside them: Drum Punch, Master Spectrum, Noise, Magnetismus, Bassline, Sample Match, and Sample Synth. The BoomBap suite (Drums, Samples, Low End, Lo-fi, Echo & Space, Loop & Performance) and Sound Saturator are built from the same configure. Mix, Master, Scratch, and Harmonics sources were not edited for the later plugins.
 
 Boom Bap Mix has three processing modes: **DRUM MIX**, **SAMPLE MIX**, and **BASS MIX**. Only the selected mode runs. The other two keep their parameters. Switching modes crossfades and does not change the reported plug-in delay.
 
@@ -14,7 +14,9 @@ Requirements used here: Windows 11 x64, Visual Studio 2022 Build Tools (MSVC 14.
 .\Scripts\build-windows.ps1
 ```
 
-That configures `build\windows-x64` with the Visual Studio 2022 x64 generator and builds all eleven Release VST3s plus their offline test apps.
+That configures `build\windows-x64` with the Visual Studio 2022 x64 generator, builds all eighteen Release VST3s plus their offline test apps, and then builds the Windows installer. Every plugin is published as manufacturer **Landon Reilly**.
+
+The installer is `build\windows-x64\installer\LandonReillyPlugins-Setup.exe`. It asks which plugins to install, with all of them selected. Boom Bap Plugin is one choice and installs the six Boom Bap Lab plug-ins together. Sound Saturator is its own choice. Every other plug-in is listed on its own. They go to `C:\Program Files\Common Files\VST3`. Inno Setup 6 is installed automatically if the compiler is missing.
 
 The plug-ins from the successful Release build are:
 
@@ -40,9 +42,35 @@ The plug-ins from the successful Release build are:
 
 `build\windows-x64\BoomBapSampleSynth_artefacts\Release\VST3\Boom Bap Sample Synth.vst3`
 
+`build\windows-x64\BoomBapDrums_artefacts\Release\VST3\BoomBap Drums.vst3`
+
+`build\windows-x64\BoomBapSamples_artefacts\Release\VST3\BoomBap Samples.vst3`
+
+`build\windows-x64\BoomBapLowEnd_artefacts\Release\VST3\BoomBap Low End.vst3`
+
+`build\windows-x64\BoomBapLofi_artefacts\Release\VST3\BoomBap Lo-fi.vst3`
+
+`build\windows-x64\BoomBapEcho_artefacts\Release\VST3\BoomBap Echo & Space.vst3`
+
+`build\windows-x64\BoomBapLoop_artefacts\Release\VST3\BoomBap Loop & Performance.vst3`
+
+`build\windows-x64\SoundSaturator_artefacts\Release\VST3\Sound Saturator.vst3`
+
 `COPY_PLUGIN_AFTER_BUILD` is off, so the bundle stays in `build\`. To try it in a host, copy that `.vst3` bundle to:
 
 `C:\Program Files\Common Files\VST3`
+
+## Build on a Mac
+
+Run this on an Apple Silicon Mac. It was not executed on the Windows machine.
+
+```sh
+./Scripts/build-macos.sh
+```
+
+That configures `build/macos-arm64` with Xcode for arm64, builds the same eighteen Release VST3s and test apps, then builds the Mac installer. Every plugin is published as manufacturer **Landon Reilly**.
+
+The installer is `build/macos-arm64/installer/LandonReillyPlugins.pkg`. It asks which plugins to install, with all of them selected. Boom Bap Plugin is one choice and installs the six Boom Bap Lab plug-ins together. Sound Saturator is its own choice. Every other plug-in is listed on its own. They go to `/Library/Audio/Plug-Ins/VST3`. The package is unsigned.
 
 ## Tests
 
@@ -72,14 +100,16 @@ Boom Bap Sample Match scans a local WAV, AIFF, or FLAC folder into memory and ra
 
 Boom Bap Sample Synth fits a clean one-shot with a pitch estimate and eight harmonics, plays that fit from MIDI, and recalls the fit without analysing again. It does not use Basic Pitch or a neural model.
 
+The BoomBap suite is the six plugins from the Cursor `boombap-plugin` repo: Drums, Samples, Low End, Lo-fi, Echo & Space, and Loop & Performance. They keep their own processor code under `Source/Suite`. Sound Saturator is the VCA, Flux, and tape prototype from the Sound-Saturator repo, under `Source/SoundSaturator`. This build produces VST3 only. The saturator's standalone app is not part of it.
+
 ## What was not run
 
 There is no Apple Silicon Mac, no Studio One, and no MPC Desktop session on this machine.
 
-- `Scripts/build-macos.sh` is the later Xcode arm64 configure. It lists all eleven plugins and was not executed.
-- No arm64 bundle, notarisation, or Developer ID signature exists.
-- No Studio One or MPC session was opened. A later Mac install path is `~/Library/Audio/Plug-Ins/VST3`.
+- `Scripts/build-macos.sh` builds the arm64 VST3s and `LandonReillyPlugins.pkg`. It was not executed on this machine.
+- No arm64 bundle, notarisation, or Developer ID signature exists. The Mac package script does not sign the installer.
+- No Studio One or MPC session was opened.
 
 ## Layout
 
-`Source/PluginProcessor.*` owns the Mix buses, state, and the mode crossfade. Shared DSP is under `Source/DSP`. The three Mix processors are under `Source/Modes`. Factory presets live in `Source/Parameters/FactoryPresets.cpp` (16 drum, 43 sample, 37 bass). Master is under `Source/Master`, Scratch under `Source/Scratch`, and Harmonics under `Source/Harmonics`. The seven newer plugins are under `Source/DrumPunch`, `Source/Spectrum`, `Source/Noise`, `Source/Magnetismus`, `Source/Bassline`, `Source/SampleMatch`, and `Source/SampleSynth`. Shared pitch and scoring helpers for those seven are in `Source/Common/Music.h`. Design notes are in `docs/`.
+`Source/PluginProcessor.*` owns the Mix buses, state, and the mode crossfade. Shared DSP is under `Source/DSP`. The three Mix processors are under `Source/Modes`. Factory presets live in `Source/Parameters/FactoryPresets.cpp` (16 drum, 43 sample, 37 bass). Master is under `Source/Master`, Scratch under `Source/Scratch`, and Harmonics under `Source/Harmonics`. The seven newer plugins are under `Source/DrumPunch`, `Source/Spectrum`, `Source/Noise`, `Source/Magnetismus`, `Source/Bassline`, `Source/SampleMatch`, and `Source/SampleSynth`. Shared pitch and scoring helpers for those seven are in `Source/Common/Music.h`. The imported suite is under `Source/Suite`, and Sound Saturator is under `Source/SoundSaturator`. Design notes are in `docs/`.

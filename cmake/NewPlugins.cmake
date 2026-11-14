@@ -2,7 +2,7 @@ function(boom_add_plugin)
     cmake_parse_arguments(ARG "" "TARGET;PRODUCT;BUNDLE;CODE;SYNTH;MIDI_IN;MIDI_OUT;CATEGORY;FOLDER;TEST" "SOURCES" ${ARGN})
 
     juce_add_plugin(${ARG_TARGET}
-        COMPANY_NAME "Boom Bap Studio"
+        COMPANY_NAME "Landon Reilly"
         BUNDLE_ID ${ARG_BUNDLE}
         IS_SYNTH ${ARG_SYNTH}
         NEEDS_MIDI_INPUT ${ARG_MIDI_IN}
@@ -10,7 +10,7 @@ function(boom_add_plugin)
         IS_MIDI_EFFECT FALSE
         EDITOR_WANTS_KEYBOARD_FOCUS TRUE
         COPY_PLUGIN_AFTER_BUILD FALSE
-        PLUGIN_MANUFACTURER_CODE BbSt
+        PLUGIN_MANUFACTURER_CODE LnRy
         PLUGIN_CODE ${ARG_CODE}
         FORMATS VST3
         PRODUCT_NAME "${ARG_PRODUCT}"

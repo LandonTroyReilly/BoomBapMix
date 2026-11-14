@@ -23,7 +23,7 @@ set(BBM_SHARED_SOURCES
     Source/Modes/Bass/BassProcessor.cpp)
 
 juce_add_plugin(BoomBapMix
-    COMPANY_NAME "Boom Bap Studio"
+    COMPANY_NAME "Landon Reilly"
     BUNDLE_ID com.boombapstudio.boombapmix
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
@@ -31,7 +31,7 @@ juce_add_plugin(BoomBapMix
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     COPY_PLUGIN_AFTER_BUILD FALSE
-    PLUGIN_MANUFACTURER_CODE BbSt
+    PLUGIN_MANUFACTURER_CODE LnRy
     PLUGIN_CODE BbMx
     FORMATS VST3
     PRODUCT_NAME "Boom Bap Mix"
@@ -81,7 +81,7 @@ set(BBMA_SOURCES
     Source/Master/Parameters/FactoryPresets.cpp)
 
 juce_add_plugin(BoomBapMaster
-    COMPANY_NAME "Boom Bap Studio"
+    COMPANY_NAME "Landon Reilly"
     BUNDLE_ID com.boombapstudio.boombapmaster
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
@@ -89,7 +89,7 @@ juce_add_plugin(BoomBapMaster
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     COPY_PLUGIN_AFTER_BUILD FALSE
-    PLUGIN_MANUFACTURER_CODE BbSt
+    PLUGIN_MANUFACTURER_CODE LnRy
     PLUGIN_CODE BbMa
     FORMATS VST3
     PRODUCT_NAME "Boom Bap Master"
@@ -139,7 +139,7 @@ set(BBSC_SOURCES
     Source/Scratch/Index/FolderIndex.cpp)
 
 juce_add_plugin(BoomBapScratch
-    COMPANY_NAME "Boom Bap Studio"
+    COMPANY_NAME "Landon Reilly"
     BUNDLE_ID com.boombapstudio.boombapscratch
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
@@ -147,7 +147,7 @@ juce_add_plugin(BoomBapScratch
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     COPY_PLUGIN_AFTER_BUILD FALSE
-    PLUGIN_MANUFACTURER_CODE BbSt
+    PLUGIN_MANUFACTURER_CODE LnRy
     PLUGIN_CODE BbSc
     FORMATS VST3
     PRODUCT_NAME "Boom Bap Scratch"
@@ -197,7 +197,7 @@ set(BBHM_SOURCES
     Source/Harmonics/Parameters/FactoryPresets.cpp)
 
 juce_add_plugin(BoomBapHarmonics
-    COMPANY_NAME "Boom Bap Studio"
+    COMPANY_NAME "Landon Reilly"
     BUNDLE_ID com.boombapstudio.boombapharmonics
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
@@ -205,7 +205,7 @@ juce_add_plugin(BoomBapHarmonics
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     COPY_PLUGIN_AFTER_BUILD FALSE
-    PLUGIN_MANUFACTURER_CODE BbSt
+    PLUGIN_MANUFACTURER_CODE LnRy
     PLUGIN_CODE BbHm
     FORMATS VST3
     PRODUCT_NAME "Boom Bap Harmonics"
@@ -250,3 +250,4 @@ target_link_libraries(BoomBapHarmonicsTests PRIVATE
     juce::juce_recommended_warning_flags)
 
 include(cmake/NewPlugins.cmake)
+include(cmake/ImportedPlugins.cmake)
