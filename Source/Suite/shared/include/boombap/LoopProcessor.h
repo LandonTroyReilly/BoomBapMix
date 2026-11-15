@@ -60,6 +60,7 @@ private:
     std::atomic<float>* fade = nullptr;
     std::atomic<float>* stop = nullptr;
     std::atomic<float>* mix = nullptr;
+    std::atomic<float>* output = nullptr;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LoopProcessor)
 };

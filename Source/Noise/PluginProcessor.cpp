@@ -30,6 +30,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     params.add (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "nz.scene", 1 }, "Scene",
         juce::NormalisableRange<float> (-24.f, 12.f, 0.1f), 0.f));
+    params.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "nz.input", 1 }, "Input",
+        juce::NormalisableRange<float> (-24.f, 24.f, 0.1f), 0.f));
+    params.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "nz.mix", 1 }, "Mix",
+        juce::NormalisableRange<float> (0.f, 1.f, 0.01f), 1.f));
+    params.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "nz.output", 1 }, "Output",
+        juce::NormalisableRange<float> (-24.f, 12.f, 0.1f), 0.f));
+    params.add (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { "nz.levelMatch", 1 }, "Level Match", false));
     const juce::StringArray types { "Off", "Dust", "Hiss", "Hum", "Pink", "Brown", "Radio", "Rain", "Loop" };
     for (int i = 0; i < BoomBapNoiseAudioProcessor::layerCount; ++i)
     {
@@ -61,6 +72,7 @@ BoomBapNoiseAudioProcessor::BoomBapNoiseAudioProcessor()
 void BoomBapNoiseAudioProcessor::prepareToPlay (double sampleRate, int)
 {
     sr = sampleRate;
+    levelMatch.prepare (sampleRate);
     appliedSeed = -1;
     duckEnv = 0.f;
     loopPos = 0;
@@ -157,8 +169,28 @@ void BoomBapNoiseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         if (types[i] > 0 && ! (types[i] == 8 && loop.empty()))
             active = true;
     }
+    const float inGain = boom::dbToGain (apvts.getRawParameterValue ("nz.input")->load());
+    const float outGain = boom::dbToGain (apvts.getRawParameterValue ("nz.output")->load());
+    const float mix = apvts.getRawParameterValue ("nz.mix")->load();
+    const int n = buffer.getNumSamples();
+    juce::AudioBuffer<float> dry (2, n);
+    dry.copyFrom (0, 0, buffer, 0, 0, n);
+    dry.copyFrom (1, 0, buffer, 1, 0, n);
+    const bool match = apvts.getRawParameterValue ("nz.levelMatch")->load() > 0.5f;
+    auto finish = [&]
+    {
+        levelMatch.apply (buffer.getWritePointer (0), buffer.getWritePointer (1),
+                          dry.getReadPointer (0), dry.getReadPointer (1),
+                          n, match, inGain * outGain);
+    };
     if (! active)
+    {
+        const float gain = inGain * outGain;
+        if (gain != 1.f)
+            buffer.applyGain (gain);
+        finish();
         return;
+    }
 
     const int seed = (int) std::lround (apvts.getRawParameterValue ("nz.seed")->load());
     if (seed != appliedSeed)
@@ -179,13 +211,16 @@ void BoomBapNoiseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
             if (types[layer] > 0)
                 noise += layerSample (layer, types[layer], mains) * levels[layer];
         noise *= scene;
-        const float rect = std::max (std::abs (left[i]), std::abs (right[i]));
+        const float srcL = left[i] * inGain;
+        const float srcR = right[i] * inGain;
+        const float rect = std::max (std::abs (srcL), std::abs (srcR));
         duckEnv += (rect - duckEnv) * (rect > duckEnv ? atk : rel);
         const float gain = 1.f - duck * std::clamp (duckEnv * 2.f, 0.f, 1.f);
-        noise *= gain;
-        left[i] += noise;
-        right[i] += noise;
+        noise *= gain * mix;
+        left[i] = (srcL + noise) * outGain;
+        right[i] = (srcR + noise) * outGain;
     }
+    finish();
 }
 
 void BoomBapNoiseAudioProcessor::setRaw (const char* id, float raw)

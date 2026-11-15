@@ -20,6 +20,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout lofiLayout()
     layout.add (percentParam ("dust", "Dust", 0.f));
     layout.add (percentParam ("hiss", "Hiss", 0.f));
     layout.add (percentParam ("dropout", "Dropout", 0.f));
+    layout.add (floatParam ("input", "Input", -24.f, 24.f, 0.f, 1.f, "dB"));
     layout.add (percentParam ("mix", "Mix", 1.f));
     layout.add (floatParam ("output", "Output", -12.f, 12.f, 0.f, 1.f, "dB"));
     return layout;

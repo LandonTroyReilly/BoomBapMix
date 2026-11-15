@@ -24,7 +24,7 @@ function(suite_add_plugin target product code bundle processor entry)
         ${processor}
         ${entry})
 
-    target_include_directories(${target} PRIVATE "${SUITE_INCLUDE}")
+    target_include_directories(${target} PRIVATE "${SUITE_INCLUDE}" "${CMAKE_SOURCE_DIR}/Source")
 
     target_compile_definitions(${target} PRIVATE
         JUCE_WEB_BROWSER=0
@@ -68,7 +68,7 @@ target_sources(RenderCheck PRIVATE
     Source/Suite/shared/Source/LofiProcessor.cpp
     Source/Suite/shared/Source/EchoProcessor.cpp
     Source/Suite/shared/Source/LoopProcessor.cpp)
-target_include_directories(RenderCheck PRIVATE "${SUITE_INCLUDE}")
+target_include_directories(RenderCheck PRIVATE "${SUITE_INCLUDE}" "${CMAKE_SOURCE_DIR}/Source")
 target_compile_definitions(RenderCheck PRIVATE
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
@@ -97,7 +97,7 @@ juce_add_plugin(SoundSaturator
 target_sources(SoundSaturator PRIVATE
     Source/SoundSaturator/PluginProcessor.cpp
     Source/SoundSaturator/PluginEditor.cpp)
-target_include_directories(SoundSaturator PRIVATE Source/SoundSaturator)
+target_include_directories(SoundSaturator PRIVATE Source/SoundSaturator "${CMAKE_SOURCE_DIR}/Source")
 target_compile_definitions(SoundSaturator PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
@@ -113,12 +113,56 @@ target_sources(SoundSaturatorTests PRIVATE
     Tests/SoundSaturator/DspTests.cpp
     Source/SoundSaturator/PluginProcessor.cpp
     Source/SoundSaturator/PluginEditor.cpp)
-target_include_directories(SoundSaturatorTests PRIVATE Source/SoundSaturator)
+target_include_directories(SoundSaturatorTests PRIVATE Source/SoundSaturator "${CMAKE_SOURCE_DIR}/Source")
 target_compile_definitions(SoundSaturatorTests PRIVATE
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(SoundSaturatorTests PRIVATE
+    juce::juce_audio_utils
+    juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+juce_add_plugin(BoomBapLab
+    COMPANY_NAME "Landon Reilly"
+    BUNDLE_ID com.boombapstudio.boombaplab
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    PLUGIN_MANUFACTURER_CODE LnRy
+    PLUGIN_CODE BbLb
+    FORMATS VST3
+    PRODUCT_NAME "Boom Bap Lab")
+
+target_sources(BoomBapLab PRIVATE
+    Source/BoomBapLab/PluginProcessor.cpp
+    Source/BoomBapLab/PluginEditor.cpp)
+target_include_directories(BoomBapLab PRIVATE Source/BoomBapLab "${CMAKE_SOURCE_DIR}/Source")
+target_compile_definitions(BoomBapLab PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(BoomBapLab PRIVATE
+    juce::juce_audio_utils
+    juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
+juce_add_console_app(BoomBapLabTests PRODUCT_NAME "BoomBapLabTests")
+target_sources(BoomBapLabTests PRIVATE
+    Tests/BoomBapLab/DspTests.cpp
+    Source/BoomBapLab/PluginProcessor.cpp
+    Source/BoomBapLab/PluginEditor.cpp)
+target_include_directories(BoomBapLabTests PRIVATE Source/BoomBapLab "${CMAKE_SOURCE_DIR}/Source")
+target_compile_definitions(BoomBapLabTests PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(BoomBapLabTests PRIVATE
     juce::juce_audio_utils
     juce::juce_dsp
     juce::juce_recommended_config_flags

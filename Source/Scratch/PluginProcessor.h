@@ -4,6 +4,8 @@
 #include "Index/FolderIndex.h"
 #include "Parameters/ParameterLayout.h"
 
+#include "Common/LevelMatch.h"
+
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <atomic>
@@ -30,10 +32,10 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.5; }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return "Scratch Hook"; }
+    int getNumPrograms() override { return 6; }
+    int getCurrentProgram() override { return program; }
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
 
     void getStateInformation (juce::MemoryBlock& destData) override;
@@ -122,6 +124,8 @@ private:
         float gain = 1.f;
     };
 
+    void setRaw (const char* id, float raw);
+    int program = 0;
     float param (const char* id, float fallback = 0.f) const noexcept;
     void rebuildPad (int pad);
     float sampleVoice (Voice& voice, float rampStep);
@@ -142,6 +146,7 @@ private:
     std::atomic<int> selected { 0 };
     std::vector<float> rec;
     std::atomic<int> recCount { 0 };
+    boom::LevelMatch levelMatch;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BoomBapScratchAudioProcessor)
 };

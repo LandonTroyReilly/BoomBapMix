@@ -15,6 +15,7 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+    void visibilityChanged() override;
 
 private:
     void timerCallback() override;
@@ -44,6 +45,9 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> osAttachment;
     juce::TextButton matchButton { "LEVEL MATCH" };
     juce::ComboBox oversampling;
+    juce::Slider inputKnob, outputKnob, mixKnob;
+    juce::Label inputLabel, outputLabel, mixLabel, inputReadout, outputReadout, mixReadout, qualityLabel;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> inputAttachment, outputAttachment, mixAttachment;
     juce::Label cpuLabel, latencyLabel, descriptionLabel, activeLabel;
     juce::TextButton suggestButton { "APPLY SUGGESTION" };
     int shownMode = -1;

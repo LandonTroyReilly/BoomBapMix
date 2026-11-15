@@ -14,25 +14,29 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+    void visibilityChanged() override;
 
 private:
-    class LookAndFeel;
     class MomentaryButton;
 
     void timerCallback() override;
     void buildControls();
 
     BoomBapProcessor& processor;
-    std::unique_ptr<LookAndFeel> lookAndFeel;
+    std::unique_ptr<juce::LookAndFeel> lookAndFeel;
 
     juce::Label title;
-    juce::ComboBox presetBox;
+    juce::Label presetCaption;
+    juce::Slider presetKnob;
     juce::TextButton bypassButton { "Bypass" };
+    juce::TextButton levelMatchButton { "LEVEL MATCH" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> levelMatchAttachment;
     std::unique_ptr<juce::TextButton> engageButton;
     std::unique_ptr<MomentaryButton> throwButton;
 
     struct Cell
     {
+        juce::String id;
         juce::Label label;
         juce::Component* control = nullptr;
     };
@@ -47,6 +51,7 @@ private:
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>> choiceAttachments;
 
     juce::Rectangle<int> meterArea;
+    juce::Rectangle<int> blendArea;
     float peakShown = 0.f;
     bool updatingPreset = false;
 

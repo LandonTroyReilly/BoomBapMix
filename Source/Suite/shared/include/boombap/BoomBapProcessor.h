@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../../../../Common/LevelMatch.h"
+
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <atomic>
@@ -166,6 +168,9 @@ private:
     juce::String pluginName;
     std::vector<FactoryPreset> presets;
     juce::AudioParameterBool* bypass = nullptr;
+    juce::AudioParameterBool* levelMatchParam = nullptr;
+    std::atomic<float>* input = nullptr;
+    boom::LevelMatch levelMatch;
     juce::AudioBuffer<float> dry;
     juce::SmoothedValue<float> bypassMix;
     std::atomic<float> peak { 0.f };

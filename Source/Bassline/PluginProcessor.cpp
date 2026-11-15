@@ -4,6 +4,7 @@
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
+#include <algorithm>
 #include <cmath>
 
 namespace
@@ -25,6 +26,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     params.add (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "bl.bpm", 1 }, "BPM",
         juce::NormalisableRange<float> (40.f, 200.f, 0.1f), 90.f));
+    params.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "bl.input", 1 }, "Input",
+        juce::NormalisableRange<float> (-24.f, 24.f, 0.1f), 0.f));
+    params.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "bl.mix", 1 }, "Mix",
+        juce::NormalisableRange<float> (0.f, 1.f, 0.01f), 1.f));
+    params.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "bl.output", 1 }, "Output",
+        juce::NormalisableRange<float> (-24.f, 12.f, 0.1f), 0.f));
     params.add (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { "bl.bars", 1 }, "Bars", 1, 8, 2));
     params.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bl.audition", 1 }, "Audition", false));
     params.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bl.capture", 1 }, "Capture", false));
@@ -33,6 +43,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     params.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bl.lockNotes", 1 }, "Lock notes", false));
     params.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bl.lockKick", 1 }, "Lock kick", false));
     params.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bl.lockSound", 1 }, "Lock sound", false));
+    params.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bl.levelMatch", 1 }, "Level Match", false));
     return params;
 }
 
@@ -70,9 +81,64 @@ BoomBapBasslineAudioProcessor::BoomBapBasslineAudioProcessor()
 {
 }
 
+void BoomBapBasslineAudioProcessor::setCurrentProgram (int index)
+{
+    program = std::clamp (index, 0, getNumPrograms() - 1);
+    setRaw ("bl.family", 1.f);
+    setRaw ("bl.swing", 1.f);
+    setRaw ("bl.sound", 0.f);
+    setRaw ("bl.bpm", 90.f);
+    setRaw ("bl.bars", 2.f);
+    if (program == 1)
+    {
+        setRaw ("bl.family", 3.f);
+        setRaw ("bl.sound", 1.f);
+        setRaw ("bl.bpm", 86.f);
+    }
+    else if (program == 2)
+    {
+        setRaw ("bl.family", 4.f);
+        setRaw ("bl.swing", 0.f);
+        setRaw ("bl.bpm", 80.f);
+        setRaw ("bl.bars", 4.f);
+    }
+    else if (program == 3)
+    {
+        setRaw ("bl.family", 5.f);
+        setRaw ("bl.swing", 2.f);
+        setRaw ("bl.sound", 2.f);
+        setRaw ("bl.bpm", 93.f);
+    }
+    else if (program == 4)
+    {
+        setRaw ("bl.family", 2.f);
+        setRaw ("bl.swing", 0.f);
+        setRaw ("bl.sound", 1.f);
+        setRaw ("bl.bpm", 96.f);
+    }
+    else if (program == 5)
+    {
+        setRaw ("bl.family", 0.f);
+        setRaw ("bl.swing", 2.f);
+        setRaw ("bl.bpm", 90.f);
+    }
+}
+
+const juce::String BoomBapBasslineAudioProcessor::getProgramName (int index)
+{
+    static const char* names[] = {
+        "Kick pocket", "Soul pocket", "Sparse pedal",
+        "Filtered double", "Root and answer", "Follow the sample"
+    };
+    if (index < 0 || index >= getNumPrograms())
+        return {};
+    return names[index];
+}
+
 void BoomBapBasslineAudioProcessor::prepareToPlay (double sampleRate, int)
 {
     sr = sampleRate;
+    levelMatch.prepare (sampleRate);
     capture.assign ((size_t) std::lround (sampleRate * 8.0), 0.f);
     capturePos = 0;
     playingNote = -1;
@@ -352,6 +418,26 @@ void BoomBapBasslineAudioProcessor::processBlock (juce::AudioBuffer<float>& buff
     if (buffer.getNumChannels() < 2)
         return;
 
+    const float inGain = boom::dbToGain (raw ("bl.input"));
+    const float outGain = boom::dbToGain (raw ("bl.output"));
+    const float mix = raw ("bl.mix");
+    const int n = buffer.getNumSamples();
+    juce::AudioBuffer<float> dry (2, n);
+    dry.copyFrom (0, 0, buffer, 0, 0, n);
+    dry.copyFrom (1, 0, buffer, 1, 0, n);
+    const bool match = flag ("bl.levelMatch");
+    auto finish = [&]
+    {
+        levelMatch.apply (buffer.getWritePointer (0), buffer.getWritePointer (1),
+                          dry.getReadPointer (0), dry.getReadPointer (1),
+                          n, match, inGain * outGain);
+    };
+    auto passThrough = [&] {
+        const float gain = inGain * outGain;
+        if (gain != 1.f)
+            buffer.applyGain (gain);
+    };
+
     if (flag ("bl.capture") && capturePos + buffer.getNumSamples() < (int) capture.size())
     {
         auto* left = buffer.getReadPointer (0);
@@ -361,14 +447,26 @@ void BoomBapBasslineAudioProcessor::processBlock (juce::AudioBuffer<float>& buff
     }
 
     if (! flag ("bl.audition"))
+    {
+        passThrough();
+        finish();
         return;
+    }
 
     auto* head = getPlayHead();
     if (head == nullptr)
+    {
+        passThrough();
+        finish();
         return;
+    }
     const auto position = head->getPosition();
     if (! position || ! position->getIsPlaying() || ! position->getPpqPosition())
+    {
+        passThrough();
+        finish();
         return;
+    }
 
     const int slot = publishedIndex.load();
     const auto& set = published[slot];
@@ -408,6 +506,8 @@ void BoomBapBasslineAudioProcessor::processBlock (juce::AudioBuffer<float>& buff
         if (found < 0)
         {
             playingNote = -1;
+            left[i] *= inGain * outGain;
+            right[i] *= inGain * outGain;
             continue;
         }
         if (found != playingNote)
@@ -424,9 +524,12 @@ void BoomBapBasslineAudioProcessor::processBlock (juce::AudioBuffer<float>& buff
         const float y = oscillator (sound, oscPhase, lowpass) * env * (set.notes[found].velocity / 127.f);
         oscPhase += 6.2831853f * boom::midiToHz ((float) set.notes[found].midi) / (float) sr;
         ++noteAge;
-        left[i] = y;
-        right[i] = y;
+        const float dryL = left[i] * inGain;
+        const float dryR = right[i] * inGain;
+        left[i] = (dryL + mix * (y - dryL)) * outGain;
+        right[i] = (dryR + mix * (y - dryR)) * outGain;
     }
+    finish();
 }
 
 void BoomBapBasslineAudioProcessor::getStateInformation (juce::MemoryBlock& destData)

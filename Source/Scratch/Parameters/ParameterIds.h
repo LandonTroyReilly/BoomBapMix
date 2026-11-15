@@ -14,4 +14,7 @@ inline constexpr const char* refPad = "scr.refPad";
 inline constexpr const char* bars = "scr.bars";
 inline constexpr const char* swing = "scr.swing";
 inline constexpr const char* trim = "scr.trim";
+inline constexpr const char* input = "scr.input";
+inline constexpr const char* mix = "scr.mix";
+inline constexpr const char* levelMatch = "scr.levelMatch";
 }

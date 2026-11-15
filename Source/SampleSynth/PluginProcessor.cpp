@@ -4,6 +4,7 @@
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
+#include <algorithm>
 #include <cmath>
 
 namespace
@@ -17,6 +18,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     params.add (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "sy.noise", 1 }, "Noise",
         juce::NormalisableRange<float> (0.f, 1.f, 0.01f), 0.f));
+    params.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "sy.input", 1 }, "Input",
+        juce::NormalisableRange<float> (-24.f, 24.f, 0.1f), 0.f));
+    params.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "sy.mix", 1 }, "Mix",
+        juce::NormalisableRange<float> (0.f, 1.f, 0.01f), 1.f));
+    params.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "sy.output", 1 }, "Output",
+        juce::NormalisableRange<float> (-24.f, 12.f, 0.1f), 0.f));
+    params.add (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { "sy.levelMatch", 1 }, "Level Match", false));
     return params;
 }
 
@@ -45,9 +57,33 @@ BoomBapSampleSynthAudioProcessor::BoomBapSampleSynthAudioProcessor()
 {
 }
 
+void BoomBapSampleSynthAudioProcessor::setRaw (const char* id, float raw)
+{
+    if (auto* parameter = dynamic_cast<juce::RangedAudioParameter*> (apvts.getParameter (id)))
+        parameter->setValueNotifyingHost (parameter->convertTo0to1 (raw));
+}
+
+void BoomBapSampleSynthAudioProcessor::setCurrentProgram (int index)
+{
+    program = std::clamp (index, 0, getNumPrograms() - 1);
+    const float brightness[] = { 1.f, 0.4f, 1.75f, 0.85f, 1.1f, 1.55f };
+    const float noise[] = { 0.f, 0.f, 0.05f, 0.4f, 0.22f, 0.f };
+    setRaw ("sy.brightness", brightness[program]);
+    setRaw ("sy.noise", noise[program]);
+}
+
+const juce::String BoomBapSampleSynthAudioProcessor::getProgramName (int index)
+{
+    static const char* names[] = { "Neutral", "Dark", "Bright", "Dust", "Soft hiss", "Thin" };
+    if (index < 0 || index >= getNumPrograms())
+        return {};
+    return names[index];
+}
+
 void BoomBapSampleSynthAudioProcessor::prepareToPlay (double sampleRate, int)
 {
     sr = sampleRate;
+    levelMatch.prepare (sampleRate);
     voiceOn = false;
     releasing = false;
     voiceAge = 0;
@@ -184,6 +220,13 @@ void BoomBapSampleSynthAudioProcessor::processBlock (juce::AudioBuffer<float>& b
         right[i] = y;
         ++voiceAge;
     }
+    const bool match = apvts.getRawParameterValue ("sy.levelMatch")->load() > 0.5f;
+    levelMatch.applyGenerated (left, right, buffer.getNumSamples(), match);
+    const float level = boom::dbToGain (apvts.getRawParameterValue ("sy.input")->load())
+                      * apvts.getRawParameterValue ("sy.mix")->load()
+                      * boom::dbToGain (apvts.getRawParameterValue ("sy.output")->load());
+    if (level != 1.f)
+        buffer.applyGain (level);
 }
 
 void BoomBapSampleSynthAudioProcessor::getStateInformation (juce::MemoryBlock& destData)

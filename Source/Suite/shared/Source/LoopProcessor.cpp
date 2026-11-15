@@ -24,7 +24,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout loopLayout()
     layout.add (floatParam ("late", "Late", 0.f, 80.f, 0.f, 1.f, "ms", 0));
     layout.add (floatParam ("fade", "Fade", 0.05f, 2.f, 0.4f, 0.5f, "s", 2));
     layout.add (floatParam ("stop", "Stop Time", 0.2f, 2.f, 0.8f, 0.5f, "s", 2));
+    layout.add (floatParam ("input", "Input", -24.f, 24.f, 0.f, 1.f, "dB"));
     layout.add (percentParam ("mix", "Mix", 1.f));
+    layout.add (floatParam ("output", "Output", -12.f, 12.f, 0.f, 1.f, "dB"));
     layout.add (boolParam ("engage", "Engage", true));
     return layout;
 }
@@ -88,6 +90,7 @@ LoopProcessor::LoopProcessor()
     fade = rawOf ("fade");
     stop = rawOf ("stop");
     mix = rawOf ("mix");
+    output = rawOf ("output");
 }
 
 void LoopProcessor::prepareDsp (double sampleRate, int)
@@ -212,6 +215,7 @@ void LoopProcessor::processDsp (juce::AudioBuffer<float>& block, juce::AudioBuff
     const float fadeSeconds = std::max (0.05f, fade->load());
     const float stopSeconds = std::max (0.05f, stop->load());
     const float mixAmount = clampf (mix->load(), 0.f, 1.f);
+    const float outGain = dbToGain (output->load());
     const float repeatDecay = std::exp (-(divisionLength / (float) processSampleRate) / fadeSeconds);
     const int swingSamples = (int) (std::max (0.f, (swingAmount - 0.5f) * 2.f) * (float) divisionLength * 0.45f);
 
@@ -226,8 +230,8 @@ void LoopProcessor::processDsp (juce::AudioBuffer<float>& block, juce::AudioBuff
 
         if (! engaged)
         {
-            left[i] = inL;
-            right[i] = inR;
+            left[i] = inL * outGain;
+            right[i] = inR * outGain;
             continue;
         }
 
@@ -371,8 +375,8 @@ void LoopProcessor::processDsp (juce::AudioBuffer<float>& block, juce::AudioBuff
                 sliceCursor = 0;
         }
 
-        left[i] = inL * (1.f - mixAmount) + wetL * mixAmount;
-        right[i] = inR * (1.f - mixAmount) + wetR * mixAmount;
+        left[i] = (inL * (1.f - mixAmount) + wetL * mixAmount) * outGain;
+        right[i] = (inR * (1.f - mixAmount) + wetR * mixAmount) * outGain;
     }
 }
 

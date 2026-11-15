@@ -33,6 +33,14 @@ const std::vector<PresetDef>& factoryPresets()
         P (0, "Parallel Crush Bus", "Time-aligned crush under a cleaner dry drum.", { { drumCrush, 0.7f }, { drumCrushDrive, 0.62f }, { drumCrushMix, 0.32f }, { drumCrushTone, 0.62f }, { oversampling, 1.f } }),
         P (0, "Tight Pocket", "Shorter low and mid sustain, quicker glue.", { { drumTight, 0.78f }, { drumLowDecay, -0.35f }, { drumGlueOn, 1.f }, { drumGlueAttack, 10.f }, { drumGlueRelease, 80.f }, { drumGlueRatio, 2.5f } }),
         P (0, "Warm Transformer Glue", "Transformer colour with an easy VCA.", { { drumWarmth, 0.58f }, { drumColourMode, 2.f }, { drumColourDrive, 0.4f }, { drumGlueOn, 1.f }, { drumGlue, 0.33f }, { drumGlueMakeup, 1.f }, { oversampling, 1.f } }),
+        P (0, "Pushed Drum Bus", "Drive the input, then trim the output back down.", { { inputDb, 6.f }, { outputDb, -4.f }, { drumPunch, 0.4f }, { drumGlue, 0.3f }, { drumGlueOn, 1.f } }),
+        P (0, "Soft Soul Kit", "Round low end, a little dust, no crunch.", { { drumWeight, 0.28f }, { drumDust, 0.22f }, { drumWarmth, 0.36f }, { drumSnap, 0.12f }, { drumTight, 0.18f } }),
+        P (0, "Crisp Snare Forward", "Snap and air, weight held back.", { { drumSnap, 0.7f }, { drumPunch, 0.45f }, { drumWeight, 0.12f }, { drumAirDb, 1.8f }, { drumDust, 0.08f } }),
+        P (0, "Dry Knock", "Almost dry, just enough punch to sit in front.", { { drumPunch, 0.38f }, { drumTight, 0.46f }, { mix, 0.72f } }),
+        P (0, "Night Session Drums", "Dark top, warm body, light glue.", { { drumDust, 0.4f }, { drumWarmth, 0.48f }, { drumAirDb, -2.5f }, { drumGlue, 0.24f }, { drumGlueOn, 1.f } }),
+        P (0, "Open Break", "Longer body, softer snap, a little crush.", { { drumTight, 0.08f }, { drumWeight, 0.36f }, { drumCrush, 0.22f }, { drumSnap, 0.16f }, { drumWarmth, 0.2f } }),
+        P (0, "Club Weight", "Low weight and punch, output eased back.", { { drumWeight, 0.66f }, { drumPunch, 0.42f }, { outputDb, -2.f }, { drumGlueOn, 1.f }, { drumGlue, 0.34f } }),
+        P (0, "Half Wet Colour", "The mix knob leaves half the dry drums in place.", { { drumWarmth, 0.5f }, { drumDust, 0.3f }, { mix, 0.5f }, { drumPunch, 0.25f } }),
 
         P (1, "Clean / Neutral", "Full bass role, dry, no generated noise.", {}),
         P (1, "Classic Warm Chop", "Tape and transformer density, separate bass.", { { sampleWarmth, 0.46f }, { sampleColourMode, 1.f }, { sampleColourDrive, 0.32f }, { sampleBassRole, 0.f }, { sampleTilt, -1.2f }, { samplePocket, 0.2f } }),
@@ -77,6 +85,12 @@ const std::vector<PresetDef>& factoryPresets()
         P (1, "Magnetic Flux Chop", "Flux rounding with the VCA quiet.", { { sampleMagOn, 1.f }, { sampleMagIntensity, 0.6f }, { sampleMagFlux, 2.f }, { sampleMagThreshold, -12.f }, { sampleMagRatio, 1.2f }, { sampleDust, 0.2f } }),
         P (1, "Magnetic Wide Sample", "Wide window, low intensity, musical.", { { sampleMagOn, 1.f }, { sampleMagFlux, 0.f }, { sampleMagIntensity, 0.36f }, { sampleMagTiming, 6.f }, { sampleBody, 0.2f } }),
         P (1, "Magnetic Transformer Sample", "Makeup drives the single output transformer.", { { sampleMagOn, 1.f }, { sampleMagMakeup, 5.f }, { sampleMagIntensity, 0.22f }, { sampleMagOutput, -2.f }, { oversampling, 1.f } }),
+        P (1, "Pushed Sample", "Hot input, output trimmed, warmth doing the colour.", { { inputDb, 5.f }, { outputDb, -3.5f }, { sampleWarmth, 0.4f }, { sampleDust, 0.18f } }),
+        P (1, "Airy Chop", "Open top, light filter, a little width.", { { sampleFilter, 0.08f }, { samplePresence, 1.6f }, { sampleWidth, 0.36f }, { sampleDust, 0.1f } }),
+        P (1, "Close and Dry", "No space, a touch of body, mix fully wet.", { { sampleSpace, 0.f }, { sampleBody, 0.28f }, { sampleWarmth, 0.14f }, { mix, 1.f } }),
+        P (1, "Heavy Vinyl", "Wear, wobble, and a closed top.", { { sampleVinyl, 0.55f }, { sampleWobble, 0.32f }, { sampleFilter, 0.46f }, { sampleWarmth, 0.24f } }),
+        P (1, "Soft Keys", "Round body, slow warmth, narrow centre.", { { sampleBody, 0.42f }, { sampleWarmth, 0.38f }, { sampleWidth, 0.12f }, { sampleFilter, 0.2f } }),
+        P (1, "Radio Distance", "Dark, dusty, and pulled back with the mix knob.", { { sampleFilter, 0.52f }, { sampleDust, 0.34f }, { mix, 0.62f }, { sampleWarmth, 0.2f } }),
 
         P (2, "Clean / Neutral", "Open filter, no harmonics, no ducking.", {}),
         P (2, "1991 Filtered Record Bass", "Narrow record LPF as a starting point, not a detector.", { { bassSource, 0.f }, { bassCutoff, 180.f }, { bassFilter, 0.15f }, { bassWeight, 0.35f }, { bassMonoHz, 120.f } }),
@@ -115,6 +129,12 @@ const std::vector<PresetDef>& factoryPresets()
         P (2, "Raw Sampler Dirt", "Dusty bits, short and dry.", { { bassGrit, 0.66f }, { bassSamplerMode, 2.f }, { bassSamplerBits, 8.f }, { bassSamplerRate, 16000.f }, { bassSamplerMix, 0.48f } }),
         P (2, "Transparent Bass Glue", "Leveller only. Colour stays off.", { { bassDynOn, 1.f }, { bassDynThreshold, -16.f }, { bassDynRatio, 1.8f }, { bassDynAttack, 20.f }, { bassColourMode, 0.f } }),
         P (2, "Source Rescue: Mud Control", "Back the mud off without a fake new instrument.", { { bassFilter, 0.22f }, { bassCutoff, 900.f }, { bassTight, 0.35f }, { bassMonoHz, 110.f }, { bassDynOn, 1.f } }),
+        P (2, "Pushed Bass", "Drive in, trim out, a little grit.", { { inputDb, 6.f }, { outputDb, -4.f }, { bassGrit, 0.34f }, { bassWarmth, 0.28f }, { bassWeight, 0.3f } }),
+        P (2, "Soft Finger Round", "Warmth and body, filter left mostly open.", { { bassWarmth, 0.42f }, { bassBody, 0.36f }, { bassFilter, 0.12f }, { bassTight, 0.16f } }),
+        P (2, "Heavy Mono Bass", "Weight, tight mono, output eased.", { { bassWeight, 0.62f }, { bassMonoHz, 160.f }, { outputDb, -2.5f }, { bassThump, 0.22f } }),
+        P (2, "Open and Clean", "Filter wide, almost no colour, full mix.", { { bassFilter, 0.05f }, { bassWarmth, 0.08f }, { mix, 1.f }, { bassTight, 0.12f } }),
+        P (2, "Half Dry Bass", "The effect sits under the dry bass.", { { bassWarmth, 0.4f }, { bassGrit, 0.22f }, { mix, 0.45f }, { bassWeight, 0.24f } }),
+        P (2, "Thump and Tuck", "Thump forward, the tail pulled in.", { { bassThump, 0.58f }, { bassTight, 0.5f }, { bassWeight, 0.34f }, { bassPluck, 0.2f } }),
     };
     return all;
 }

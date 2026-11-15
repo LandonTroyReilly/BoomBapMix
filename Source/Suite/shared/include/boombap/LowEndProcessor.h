@@ -30,6 +30,7 @@ private:
     std::atomic<float>* harmonics = nullptr;
     std::atomic<float>* duck = nullptr;
     std::atomic<float>* release = nullptr;
+    std::atomic<float>* mix = nullptr;
     std::atomic<float>* output = nullptr;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LowEndProcessor)

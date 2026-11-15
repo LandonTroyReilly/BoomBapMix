@@ -18,6 +18,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout drumsLayout()
     layout.add (bipolarPercentParam ("snap", "Snap", 0.05f));
     layout.add (percentParam ("squeeze", "Squeeze", 0.f));
     layout.add (percentParam ("punch", "Punch", 0.15f));
+    layout.add (floatParam ("input", "Input", -24.f, 24.f, 0.f, 1.f, "dB"));
     layout.add (percentParam ("mix", "Mix", 1.f));
     layout.add (floatParam ("output", "Output", -12.f, 12.f, 0.f, 1.f, "dB"));
     return layout;

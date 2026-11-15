@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Common/LevelMatch.h"
+
 #include <juce_audio_processors/juce_audio_processors.h>
 
 class BoomBapMagnetismusAudioProcessor : public juce::AudioProcessor
@@ -43,6 +45,7 @@ private:
     float detector = 0.f;
     float reduction = 0.f;
     float memory = 0.f;
+    boom::LevelMatch levelMatch;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BoomBapMagnetismusAudioProcessor)
 };

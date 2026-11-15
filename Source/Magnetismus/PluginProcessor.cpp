@@ -15,6 +15,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout params;
     params.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "mg.input", 1 }, "Input",
+        juce::NormalisableRange<float> (-24.f, 24.f, 0.1f), 0.f));
+    params.add (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "mg.threshold", 1 }, "Threshold",
         juce::NormalisableRange<float> (-40.f, 12.f, 0.1f), 0.f));
     params.add (std::make_unique<juce::AudioParameterFloat> (
@@ -32,14 +35,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
         juce::ParameterID { "mg.makeup", 1 }, "Makeup",
         juce::NormalisableRange<float> (-12.f, 24.f, 0.1f), 0.f));
     params.add (std::make_unique<juce::AudioParameterFloat> (
-        juce::ParameterID { "mg.output", 1 }, "Output",
+        juce::ParameterID { "mg.output", 1 }, "Drive",
         juce::NormalisableRange<float> (-12.f, 24.f, 0.1f), 0.f));
     params.add (std::make_unique<juce::AudioParameterFloat> (
-        juce::ParameterID { "mg.trim", 1 }, "Trim",
+        juce::ParameterID { "mg.trim", 1 }, "Output",
         juce::NormalisableRange<float> (-24.f, 24.f, 0.1f), 0.f));
     params.add (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "mg.mix", 1 }, "Mix",
         juce::NormalisableRange<float> (0.f, 1.f, 0.01f), 1.f));
+    params.add (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { "mg.levelMatch", 1 }, "Level Match", false));
     return params;
 }
 
@@ -61,6 +66,7 @@ BoomBapMagnetismusAudioProcessor::BoomBapMagnetismusAudioProcessor()
 void BoomBapMagnetismusAudioProcessor::prepareToPlay (double sampleRate, int)
 {
     sr = sampleRate;
+    levelMatch.prepare (sampleRate);
     detector = 0.f;
     reduction = 0.f;
     memory = 0.f;
@@ -147,9 +153,22 @@ void BoomBapMagnetismusAudioProcessor::processBlock (juce::AudioBuffer<float>& b
     if (buffer.getNumChannels() < 2)
         return;
 
+    const float inGain = boom::dbToGain (apvts.getRawParameterValue ("mg.input")->load());
     const float mix = apvts.getRawParameterValue ("mg.mix")->load();
+    const int n = buffer.getNumSamples();
+    juce::AudioBuffer<float> dry (2, n);
+    dry.copyFrom (0, 0, buffer, 0, 0, n);
+    dry.copyFrom (1, 0, buffer, 1, 0, n);
+    const bool match = apvts.getRawParameterValue ("mg.levelMatch")->load() > 0.5f;
     if (mix <= 1.0e-5f)
+    {
+        if (inGain != 1.f)
+            buffer.applyGain (inGain);
+        levelMatch.apply (buffer.getWritePointer (0), buffer.getWritePointer (1),
+                          dry.getReadPointer (0), dry.getReadPointer (1),
+                          n, match, inGain);
         return;
+    }
 
     const float threshold = apvts.getRawParameterValue ("mg.threshold")->load();
     const float ratio = std::max (1.f, apvts.getRawParameterValue ("mg.ratio")->load());
@@ -175,8 +194,8 @@ void BoomBapMagnetismusAudioProcessor::processBlock (juce::AudioBuffer<float>& b
 
     for (int i = 0; i < buffer.getNumSamples(); ++i)
     {
-        const float dryL = left[i];
-        const float dryR = right[i];
+        const float dryL = left[i] * inGain;
+        const float dryR = right[i] * inGain;
         const float rect = std::max (std::abs (dryL), std::abs (dryR));
         detector += (rect - detector) * detectC;
         const float inDb = 20.f * std::log10 (detector + 1.0e-8f);
@@ -195,7 +214,14 @@ void BoomBapMagnetismusAudioProcessor::processBlock (juce::AudioBuffer<float>& b
             reduction = 0.f;
         const bool moving = reduction > 1.0e-4f || std::abs (makeup) > 1.0e-3f || std::abs (trim) > 1.0e-3f;
         if (! colour && ! moving && target < 1.0e-4f)
+        {
+            if (inGain != 1.f)
+            {
+                left[i] = dryL;
+                right[i] = dryR;
+            }
             continue;
+        }
 
         const float gain = boom::dbToGain (-reduction);
         float wetL = dryL * gain * makeupGain;
@@ -227,6 +253,9 @@ void BoomBapMagnetismusAudioProcessor::processBlock (juce::AudioBuffer<float>& b
         }
     }
     reductionDb.store (reduction);
+    levelMatch.apply (buffer.getWritePointer (0), buffer.getWritePointer (1),
+                      dry.getReadPointer (0), dry.getReadPointer (1),
+                      n, match, inGain * trimGain);
 }
 
 void BoomBapMagnetismusAudioProcessor::getStateInformation (juce::MemoryBlock& destData)

@@ -36,15 +36,16 @@ private:
     juce::TextButton playButton { "Play cut" }, factoryButton { "Factory hook" }, clearButton { "Clear hook" };
     juce::TextButton addButton { "Add event" }, renderButton { "Print WAV" }, recordButton { "Record phrase" };
     juce::TextEditor searchBox, labelBox;
-    juce::Label status, pitchLabel, beatLabel, hint;
-    juce::ComboBox hits, hookList, refPad;
+    juce::Label status, pitchLabel, beatLabel, hint, inputLabel, mixLabel, outputLabel;
+    juce::ComboBox preset, hits, hookList, refPad;
     juce::Slider cueSlider, beatSlider;
-    juce::Slider travel, timeScale, ramp, targetHz, manual, swing, trim;
+    juce::Slider travel, timeScale, ramp, targetHz, manual, swing, trim, input, mix;
     juce::ComboBox gesture, pitchMode, bars;
     juce::ToggleButton hamster { "Hamster" };
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> travelA, timeA, rampA, hzA, manualA, swingA, trimA;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> travelA, timeA, rampA, hzA, manualA, swingA, trimA, inputA, mixA;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> gestureA, pitchA, barsA;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> hamsterA;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> hamsterA, matchA;
+    juce::TextButton match { "LEVEL MATCH" };
     std::vector<int> hitRegions;
     int shown = 0;
 

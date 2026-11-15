@@ -44,6 +44,7 @@ private:
     std::atomic<float>* tone = nullptr;
     std::atomic<float>* width = nullptr;
     std::atomic<float>* mix = nullptr;
+    std::atomic<float>* output = nullptr;
     juce::AudioParameterBool* throwButton = nullptr;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EchoProcessor)

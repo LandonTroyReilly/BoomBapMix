@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../Common/LevelMatch.h"
 #include "dsp/SaturatorChain.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -25,16 +26,18 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return "Init"; }
+    int getNumPrograms() override;
+    int getCurrentProgram() override;
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     OversamplingLatencies getOversamplingLatencies() const noexcept { return chain.latencies(); }
+    int getUiZoomPercent() const noexcept { return uiZoomPercent; }
+    void setUiZoomPercent (int percent) noexcept;
 
     juce::AudioProcessorValueTreeState apvts;
     std::atomic<float> gainReductionDb { 0.0f };
@@ -42,15 +45,19 @@ public:
 
 private:
     ParameterSnapshot captureSnapshot() const;
+    void applyPreset (int index);
     float readRaw (const char* parameterId) const;
     int readChoice (const char* parameterId, int maxIndex) const;
     bool readFlag (const char* parameterId) const;
 
     SaturatorChain chain;
+    int currentProgram = 0;
+    int uiZoomPercent = 75;
     int preparedBlockSize = 512;
     bool prepared = false;
     bool stateRestored = false;
     bool appliedDefaultQuality = false;
+    boom::LevelMatch levelMatch;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SoundSaturatorAudioProcessor)
 };

@@ -21,7 +21,7 @@ function(boom_add_plugin)
         Source/${ARG_FOLDER}/PluginEditor.cpp
         Source/UI/LookAndFeel.cpp)
 
-    target_include_directories(${ARG_TARGET} PRIVATE Source/${ARG_FOLDER} Source)
+    target_include_directories(${ARG_TARGET} PRIVATE Source/${ARG_FOLDER} Source "${CMAKE_SOURCE_DIR}/Source")
 
     target_compile_definitions(${ARG_TARGET} PUBLIC
         JUCE_WEB_BROWSER=0
@@ -75,10 +75,6 @@ boom_add_plugin(
     TARGET BoomBapBassline PRODUCT "Boom Bap Bassline" BUNDLE com.boombapstudio.bassline CODE BbBl
     SYNTH TRUE MIDI_IN TRUE MIDI_OUT TRUE CATEGORY Instrument FOLDER Bassline TEST BasslineTests.cpp
     SOURCES Source/Bassline/PluginProcessor.cpp)
-boom_add_plugin(
-    TARGET BoomBapSampleMatch PRODUCT "Boom Bap Sample Match" BUNDLE com.boombapstudio.samplematch CODE BbSm
-    SYNTH FALSE MIDI_IN FALSE MIDI_OUT FALSE CATEGORY Fx FOLDER SampleMatch TEST SampleMatchTests.cpp
-    SOURCES Source/SampleMatch/PluginProcessor.cpp)
 boom_add_plugin(
     TARGET BoomBapSampleSynth PRODUCT "Boom Bap Sample Synth" BUNDLE com.boombapstudio.sampletosynth CODE BbSy
     SYNTH TRUE MIDI_IN TRUE MIDI_OUT FALSE CATEGORY Instrument FOLDER SampleSynth TEST SampleSynthTests.cpp

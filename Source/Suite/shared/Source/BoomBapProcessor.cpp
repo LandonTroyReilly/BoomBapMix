@@ -1,19 +1,32 @@
 #include "boombap/BoomBapProcessor.h"
 #include "boombap/BoomBapEditor.h"
+#include "boombap/Util.h"
 
 namespace boombap
 {
+
+namespace
+{
+juce::AudioProcessorValueTreeState::ParameterLayout withLevelMatch (juce::AudioProcessorValueTreeState::ParameterLayout layout)
+{
+    layout.add (boombap::boolParam ("levelMatch", "Level Match", false));
+    return layout;
+}
+}
 
 BoomBapProcessor::BoomBapProcessor (juce::String name,
                                     BusesProperties buses,
                                     juce::AudioProcessorValueTreeState::ParameterLayout layout,
                                     std::vector<FactoryPreset> factoryPresets)
     : AudioProcessor (buses),
-      apvts (*this, nullptr, "PARAMS", std::move (layout)),
+      apvts (*this, nullptr, "PARAMS", withLevelMatch (std::move (layout))),
       pluginName (std::move (name)),
       presets (std::move (factoryPresets))
 {
     bypass = dynamic_cast<juce::AudioParameterBool*> (apvts.getParameter ("bypass"));
+    levelMatchParam = dynamic_cast<juce::AudioParameterBool*> (apvts.getParameter ("levelMatch"));
+    if (apvts.getParameter ("input") != nullptr)
+        input = rawOf ("input");
 
     if (! presets.empty())
         setFactoryPreset (0, false);
@@ -39,6 +52,7 @@ void BoomBapProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     processBlockSize = std::max (1, samplesPerBlock);
     dry.setSize (2, processBlockSize, false, false, true);
     bypassMix.reset (processSampleRate, 0.02);
+    levelMatch.prepare (processSampleRate);
     const bool bypassed = isBypassed();
     bypassMix.setCurrentAndTargetValue (bypassed ? 1.f : 0.f);
     prepareDsp (processSampleRate, processBlockSize);
@@ -142,7 +156,24 @@ void BoomBapProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     for (int channel = 0; channel < 2; ++channel)
         dry.copyFrom (channel, 0, main, channel, 0, numSamples);
 
+    if (input != nullptr)
+    {
+        const float gain = dbToGain (input->load());
+        if (gain != 1.f)
+            main.applyGain (gain);
+    }
+
     processDsp (buffer, main, numSamples);
+
+    float reference = 1.f;
+    if (input != nullptr)
+        reference *= dbToGain (input->load());
+    if (apvts.getParameter ("output") != nullptr)
+        reference *= dbToGain (rawOf ("output")->load());
+    const bool match = levelMatchParam != nullptr && levelMatchParam->get();
+    levelMatch.apply (main.getWritePointer (0), main.getWritePointer (1),
+                      dry.getReadPointer (0), dry.getReadPointer (1),
+                      numSamples, match, reference);
 
     const float bypassTarget = isBypassed() ? 1.f : 0.f;
     bypassMix.setTargetValue (bypassTarget);

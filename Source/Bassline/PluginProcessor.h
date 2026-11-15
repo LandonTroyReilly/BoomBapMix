@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Common/LevelMatch.h"
+
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <array>
@@ -33,10 +35,10 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return "Bassline"; }
+    int getNumPrograms() override { return 6; }
+    int getCurrentProgram() override { return program; }
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
 
     void getStateInformation (juce::MemoryBlock& destData) override;
@@ -68,6 +70,7 @@ private:
         float bpm = 90.f;
     };
 
+    int program = 0;
     float raw (const char* id) const;
     bool flag (const char* id) const;
     int takeIndex() const;
@@ -89,6 +92,7 @@ private:
     int noteAge = 0;
     float oscPhase = 0.f;
     float lowpass = 0.f;
+    boom::LevelMatch levelMatch;
     std::atomic<int> reads { 0 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BoomBapBasslineAudioProcessor)

@@ -17,6 +17,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout lowEndLayout()
     layout.add (percentParam ("harmonics", "Harmonics", 0.f));
     layout.add (percentParam ("duck", "Duck", 0.f));
     layout.add (floatParam ("release", "Release", 20.f, 400.f, 120.f, 0.5f, "ms", 0));
+    layout.add (floatParam ("input", "Input", -24.f, 24.f, 0.f, 1.f, "dB"));
+    layout.add (percentParam ("mix", "Mix", 1.f));
     layout.add (floatParam ("output", "Output", -12.f, 12.f, 0.f, 1.f, "dB"));
     return layout;
 }
@@ -51,6 +53,7 @@ LowEndProcessor::LowEndProcessor()
     harmonics = rawOf ("harmonics");
     duck = rawOf ("duck");
     release = rawOf ("release");
+    mix = rawOf ("mix");
     output = rawOf ("output");
 }
 
@@ -126,8 +129,11 @@ void LowEndProcessor::processDsp (juce::AudioBuffer<float>& block, juce::AudioBu
         const float bassGain = bassS.getNextValue();
         const float sampleGain = sampleS.getNextValue();
         const float out = outS.getNextValue();
-        left[i] = (left[i] * sampleGain + bassL * bassGain) * out;
-        right[i] = (right[i] * sampleGain + bassR * bassGain) * out;
+        const float wet = mix->load();
+        const float processedL = (left[i] * sampleGain + bassL * bassGain) * out;
+        const float processedR = (right[i] * sampleGain + bassR * bassGain) * out;
+        left[i] = dryBuffer().getSample (0, i) * (1.f - wet) + processedL * wet;
+        right[i] = dryBuffer().getSample (1, i) * (1.f - wet) + processedR * wet;
     }
 }
 

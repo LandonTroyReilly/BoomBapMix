@@ -114,6 +114,27 @@ int main()
         expect (! anyRed (p), "silence does not go red");
     }
 
+    {
+        BoomBapSpectrumAudioProcessor p;
+        p.prepareToPlay (48000.0, 512);
+        double phase = 0.0;
+        processSine (p, 1000.f, 0.5f, 48000, phase);
+        BoomBapSpectrumAudioProcessor::SpectrumFrame frame {};
+        expect (p.copySpectrum (frame), "a tone publishes a spectrum");
+        const double sr = p.spectrumSampleRate();
+        auto binAt = [&] (float hz)
+        {
+            return std::clamp ((int) std::lround (hz * (double) BoomBapSpectrumAudioProcessor::fftSize / sr),
+                               1, BoomBapSpectrumAudioProcessor::spectrumBins - 1);
+        };
+        const int tone = binAt (1000.f);
+        const int away = binAt (100.f);
+        float toneDb = -100.f;
+        for (int bin = tone - 3; bin <= tone + 3; ++bin)
+            toneDb = std::max (toneDb, frame.left[bin]);
+        expect (toneDb > frame.left[away] + 12.f, "1 kHz rises on the spectrum");
+    }
+
     if (failures == 0)
         std::cout << "ALL SPECTRUM TESTS PASSED\n";
     return failures == 0 ? 0 : 1;

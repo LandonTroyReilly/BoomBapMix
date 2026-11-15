@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "dsp/FactoryPresets.h"
 
 #include <cmath>
 
@@ -16,6 +17,7 @@ void SoundSaturatorAudioProcessor::prepareToPlay (double sampleRate, int samples
     const int numChannels = juce::jmax (1, getTotalNumInputChannels());
     preparedBlockSize = juce::jmax (1, samplesPerBlock);
     chain.prepare (sampleRate, preparedBlockSize, numChannels);
+    levelMatch.prepare (sampleRate);
 
     if (! appliedDefaultQuality && ! stateRestored)
     {
@@ -64,9 +66,14 @@ void SoundSaturatorAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
     for (int channel = getTotalNumInputChannels(); channel < getTotalNumOutputChannels(); ++channel)
         buffer.clear (channel, 0, buffer.getNumSamples());
 
+    const int channels = juce::jmin (2, buffer.getNumChannels());
+    const int total = buffer.getNumSamples();
+    juce::AudioBuffer<float> dry (channels, total);
+    for (int channel = 0; channel < channels; ++channel)
+        dry.copyFrom (channel, 0, buffer, channel, 0, total);
+
     const ParameterSnapshot snapshot = captureSnapshot();
     const ChainMeters meters { &gainReductionDb, &outputPeakLinear };
-    const int total = buffer.getNumSamples();
 
     for (int offset = 0; offset < total; offset += preparedBlockSize)
     {
@@ -74,9 +81,100 @@ void SoundSaturatorAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
         chain.process (buffer, offset, count, snapshot, meters);
     }
 
+    const bool match = ! readFlag (ids::globalBypass) && readFlag (ids::levelMatch);
+    const float reference = juce::Decibels::decibelsToGain (readRaw (ids::inputTrim))
+                          * juce::Decibels::decibelsToGain (readRaw (ids::finalOutput));
+    levelMatch.apply (buffer.getWritePointer (0),
+                      channels > 1 ? buffer.getWritePointer (1) : nullptr,
+                      dry.getReadPointer (0),
+                      channels > 1 ? dry.getReadPointer (1) : nullptr,
+                      total, match, reference);
+
     const int latency = chain.currentLatency();
     if (latency != getLatencySamples())
         setLatencySamples (latency);
+}
+
+int SoundSaturatorAudioProcessor::getNumPrograms()
+{
+    return kFactoryPresetCount;
+}
+
+int SoundSaturatorAudioProcessor::getCurrentProgram()
+{
+    return currentProgram;
+}
+
+void SoundSaturatorAudioProcessor::setCurrentProgram (int index)
+{
+    applyPreset (index);
+}
+
+const juce::String SoundSaturatorAudioProcessor::getProgramName (int index)
+{
+    if (index < 0 || index >= kFactoryPresetCount)
+        return {};
+
+    return kFactoryPresets[index].name;
+}
+
+void SoundSaturatorAudioProcessor::applyPreset (int index)
+{
+    if (index < 0 || index >= kFactoryPresetCount)
+        return;
+
+    currentProgram = index;
+    const FactoryPreset& preset = kFactoryPresets[index];
+
+    auto set = [this] (const char* parameterId, float raw)
+    {
+        if (auto* parameter = apvts.getParameter (parameterId))
+            parameter->setValueNotifyingHost (parameter->convertTo0to1 (raw));
+    };
+
+    set (ids::inputTrim, preset.inputTrimDb);
+    set (ids::vcaThreshold, preset.vcaThresholdDb);
+    set (ids::vcaRatio, (float) preset.vcaRatio);
+    set (ids::vcaTiming, (float) preset.vcaTiming);
+    set (ids::vcaKnee, preset.vcaKneeDb);
+    set (ids::vcaDetector, (float) preset.vcaDetector);
+    set (ids::vcaScHpf, preset.vcaScHpf ? 1.0f : 0.0f);
+    set (ids::vcaScHpfHz, preset.vcaScHpfHz);
+    set (ids::vcaMakeup, preset.vcaMakeupDb);
+    set (ids::vcaBypass, preset.vcaBypass ? 1.0f : 0.0f);
+    set (ids::fluxMode, (float) preset.fluxMode);
+    set (ids::fluxIntensity, preset.fluxIntensity);
+    set (ids::magneticDrive, preset.magneticDriveDb);
+    set (ids::attackPreserve, preset.attackPreserve);
+    set (ids::fluxBypass, preset.fluxBypass ? 1.0f : 0.0f);
+    set (ids::tapeDrive, preset.tapeDriveDb);
+    set (ids::tapeBody, preset.tapeBodyDb);
+    set (ids::tapeReturn, preset.tapeReturnDb);
+    set (ids::tapeBias, (float) preset.tapeBias);
+    set (ids::tapeBypass, preset.tapeBypass ? 1.0f : 0.0f);
+    set (ids::transformerDrive, preset.transformerDriveDb);
+    set (ids::transformerWeight, preset.transformerWeightDb);
+    set (ids::transformerHysteresis, preset.transformerHysteresis);
+    set (ids::transformerPunch, preset.transformerPunch);
+    set (ids::transformerBypass, preset.transformerBypass ? 1.0f : 0.0f);
+    set (ids::vcaInput, 0.0f);
+    set (ids::vcaOutput, 0.0f);
+    set (ids::fluxInput, 0.0f);
+    set (ids::fluxOutput, 0.0f);
+    set (ids::tapeInput, 0.0f);
+    set (ids::tapeOutput, 0.0f);
+    set (ids::transformerInput, 0.0f);
+    set (ids::transformerOutput, 0.0f);
+    set (ids::mix, preset.mixPercent);
+    set (ids::finalOutput, preset.finalOutputDb);
+    set (ids::globalBypass, 0.0f);
+
+    updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withProgramChanged (true));
+}
+
+void SoundSaturatorAudioProcessor::setUiZoomPercent (int percent) noexcept
+{
+    uiZoomPercent = juce::jlimit (50, 100, percent);
 }
 
 juce::AudioProcessorEditor* SoundSaturatorAudioProcessor::createEditor()
@@ -88,6 +186,8 @@ void SoundSaturatorAudioProcessor::getStateInformation (juce::MemoryBlock& destD
 {
     juce::ValueTree state = apvts.copyState();
     state.setProperty ("stateVersion", ids::stateVersion, nullptr);
+    state.setProperty ("program", currentProgram, nullptr);
+    state.setProperty ("uiZoom", uiZoomPercent, nullptr);
 
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
@@ -100,7 +200,10 @@ void SoundSaturatorAudioProcessor::setStateInformation (const void* data, int si
         if (xml->hasTagName (apvts.state.getType()))
         {
             stateRestored = true;
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+            auto restored = juce::ValueTree::fromXml (*xml);
+            apvts.replaceState (restored);
+            currentProgram = juce::jlimit (0, kFactoryPresetCount - 1, (int) restored.getProperty ("program", 0));
+            uiZoomPercent = juce::jlimit (50, 100, (int) restored.getProperty ("uiZoom", 75));
         }
     }
 }
@@ -128,6 +231,20 @@ ParameterSnapshot SoundSaturatorAudioProcessor::captureSnapshot() const
     snapshot.tapeReturnDb = readRaw (ids::tapeReturn);
     snapshot.tapeBias = readChoice (ids::tapeBias, 2);
     snapshot.tapeBypass = readFlag (ids::tapeBypass);
+    snapshot.transformerDriveDb = readRaw (ids::transformerDrive);
+    snapshot.transformerWeightDb = readRaw (ids::transformerWeight);
+    snapshot.transformerHysteresis = readRaw (ids::transformerHysteresis);
+    snapshot.transformerPunch = readRaw (ids::transformerPunch);
+    snapshot.transformerBypass = readFlag (ids::transformerBypass);
+    snapshot.vcaInputDb = readRaw (ids::vcaInput);
+    snapshot.vcaOutputDb = readRaw (ids::vcaOutput);
+    snapshot.fluxInputDb = readRaw (ids::fluxInput);
+    snapshot.fluxOutputDb = readRaw (ids::fluxOutput);
+    snapshot.tapeInputDb = readRaw (ids::tapeInput);
+    snapshot.tapeOutputDb = readRaw (ids::tapeOutput);
+    snapshot.transformerInputDb = readRaw (ids::transformerInput);
+    snapshot.transformerOutputDb = readRaw (ids::transformerOutput);
+    snapshot.chainOrder = readChoice (ids::chainOrder, kChainOrderCount - 1);
     snapshot.mixPercent = readRaw (ids::mix);
     snapshot.finalOutputDb = readRaw (ids::finalOutput);
     snapshot.globalBypass = readFlag (ids::globalBypass);

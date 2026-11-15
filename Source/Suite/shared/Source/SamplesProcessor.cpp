@@ -17,6 +17,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout samplesLayout()
     layout.add (floatParam ("chop", "Chop", -6.f, 6.f, 0.f, 1.f, "dB"));
     layout.add (percentParam ("pocket", "Pocket", 0.f));
     layout.add (percentParam ("duck", "Duck", 0.f));
+    layout.add (floatParam ("input", "Input", -24.f, 24.f, 0.f, 1.f, "dB"));
     layout.add (percentParam ("mix", "Mix", 1.f));
     layout.add (floatParam ("output", "Output", -12.f, 12.f, 0.f, 1.f, "dB"));
     return layout;

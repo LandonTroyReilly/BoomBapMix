@@ -25,7 +25,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout createScratchParameterLayout
                                                         StringArray { "1 bar", "2 bars" }, 1));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { bbs::id::swing, 1 }, "Swing",
                                                        NormalisableRange<float> (0.f, 1.f, 0.01f), 0.f));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { bbs::id::trim, 1 }, "Trim",
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { bbs::id::input, 1 }, "Input",
+                                                       NormalisableRange<float> (-24.f, 24.f, 0.1f), 0.f));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { bbs::id::mix, 1 }, "Mix",
+                                                       NormalisableRange<float> (0.f, 1.f, 0.01f), 1.f));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { bbs::id::trim, 1 }, "Output",
                                                        NormalisableRange<float> (-24.f, 12.f, 0.1f), 0.f));
+    layout.add (std::make_unique<AudioParameterBool> (ParameterID { bbs::id::levelMatch, 1 }, "Level Match", false));
     return layout;
 }

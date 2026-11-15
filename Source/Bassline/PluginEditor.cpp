@@ -3,6 +3,7 @@
 #include "Common/Music.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
+#include "UI/Chassis.h"
 #include "UI/LookAndFeel.h"
 #include "UI/Theme.h"
 
@@ -13,7 +14,9 @@ public:
         : AudioProcessorEditor (p), processor (p)
     {
         setLookAndFeel (&lookAndFeel);
-        setSize (720, 520);
+        setResizable (true, true);
+        setResizeLimits (720, 780, 1400, 1200);
+        setSize (720, 780);
         title.setText ("BOOM BAP BASSLINE", juce::dontSendNotification);
         title.setColour (juce::Label::textColourId, bbm::theme::copper());
         title.setFont (juce::Font (juce::FontOptions (18.f)));
@@ -24,16 +27,45 @@ public:
         addAndMakeVisible (note);
         status.setColour (juce::Label::textColourId, bbm::theme::text());
         addAndMakeVisible (status);
+        for (int i = 0; i < processor.getNumPrograms(); ++i)
+            preset.addItem (processor.getProgramName (i), i + 1);
+        preset.setSelectedItemIndex (processor.getCurrentProgram(), juce::dontSendNotification);
+        preset.onChange = [this] { processor.setCurrentProgram (preset.getSelectedItemIndex()); };
+        addAndMakeVisible (preset);
+        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (processor.apvts.getParameter ("bl.family")))
+            family.addItemList (choice->choices, 1);
+        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (processor.apvts.getParameter ("bl.swing")))
+            swing.addItemList (choice->choices, 1);
+        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (processor.apvts.getParameter ("bl.sound")))
+            sound.addItemList (choice->choices, 1);
         addAndMakeVisible (family);
         addAndMakeVisible (swing);
         addAndMakeVisible (sound);
         familyAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (processor.apvts, "bl.family", family);
         swingAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (processor.apvts, "bl.swing", swing);
         soundAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (processor.apvts, "bl.sound", sound);
-        bpm.setSliderStyle (juce::Slider::LinearHorizontal);
-        bpm.setTextBoxStyle (juce::Slider::TextBoxRight, false, 70, 22);
+        bpm.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+        bpm.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 16);
+        bpmLabel.setText ("BPM", juce::dontSendNotification);
+        bpmLabel.setJustificationType (juce::Justification::centred);
+        bpmLabel.setColour (juce::Label::textColourId, bbm::theme::muted());
+        addAndMakeVisible (bpmLabel);
         addAndMakeVisible (bpm);
         bpmAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (processor.apvts, "bl.bpm", bpm);
+        const char* levelIds[] = { "bl.input", "bl.mix", "bl.output" };
+        const char* levelNames[] = { "Input", "Mix", "Output" };
+        juce::Slider* levelKnobs[] = { &input, &mix, &output };
+        for (int i = 0; i < 3; ++i)
+        {
+            levelKnobs[i]->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+            levelKnobs[i]->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 16);
+            levelLabel[i].setText (levelNames[i], juce::dontSendNotification);
+            levelLabel[i].setJustificationType (juce::Justification::centred);
+            levelLabel[i].setColour (juce::Label::textColourId, bbm::theme::muted());
+            addAndMakeVisible (*levelKnobs[i]);
+            addAndMakeVisible (levelLabel[i]);
+            levelAttachment[i] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (processor.apvts, levelIds[i], *levelKnobs[i]);
+        }
         const char* lockIds[] = { "bl.lockKey", "bl.lockGroove", "bl.lockNotes", "bl.lockKick", "bl.lockSound", "bl.audition" };
         const char* lockText[] = { "Lock key", "Lock groove", "Lock notes", "Lock kick", "Lock sound", "Audition" };
         for (int i = 0; i < 6; ++i)
@@ -54,23 +86,41 @@ public:
         addAndMakeVisible (randomise);
         addAndMakeVisible (midi);
         addAndMakeVisible (wav);
+        match.setClickingTogglesState (true);
+        match.setTooltip ("Keep the audition as loud as the dry signal. Input and Output still change the level.");
+        addAndMakeVisible (match);
+        matchAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (processor.apvts, "bl.levelMatch", match);
         startTimerHz (10);
     }
 
     ~BoomBapBasslineAudioProcessorEditor() override { setLookAndFeel (nullptr); }
 
-    void paint (juce::Graphics& g) override { g.fillAll (bbm::theme::background()); }
+    void paint (juce::Graphics& g) override { bbm::chassis::paintPlate (g, getLocalBounds()); }
 
     void resized() override
     {
         auto area = getLocalBounds().reduced (16);
-        title.setBounds (area.removeFromTop (28));
+        auto titleRow = area.removeFromTop (28);
+        match.setBounds (titleRow.removeFromRight (130).reduced (0, 2));
+        title.setBounds (titleRow);
         note.setBounds (area.removeFromTop (36));
+        preset.setBounds (area.removeFromTop (28).removeFromLeft (240));
+        auto levels = area.removeFromTop (168);
+        juce::Slider* levelKnobs[] = { &input, &mix, &output };
+        const int levelWidth = levels.getWidth() / 3;
+        for (int i = 0; i < 3; ++i)
+        {
+            auto cell = levels.removeFromLeft (levelWidth).reduced (10, 0);
+            levelLabel[i].setBounds (cell.removeFromBottom (18));
+            const int side = juce::jmin (cell.getWidth(), cell.getHeight(), 150);
+            levelKnobs[i]->setBounds (cell.withSizeKeepingCentre (side, side));
+        }
         status.setBounds (area.removeFromTop (48));
         family.setBounds (area.removeFromTop (28));
         swing.setBounds (area.removeFromTop (28));
         sound.setBounds (area.removeFromTop (28));
-        bpm.setBounds (area.removeFromTop (28));
+        bpm.setBounds (area.removeFromTop (110).removeFromLeft (110).removeFromTop (92));
+        bpmLabel.setBounds (bpm.getX(), bpm.getBottom(), 110, 18);
         for (int i = 0; i < 6; ++i)
             locks[i].setBounds (area.removeFromTop (26));
         auto row = area.removeFromTop (32);
@@ -145,14 +195,18 @@ private:
 
     BoomBapBasslineAudioProcessor& processor;
     BoomLookAndFeel lookAndFeel;
-    juce::Label title, note, status;
+    juce::Label title, note, status, bpmLabel;
+    juce::Label levelLabel[3];
+    juce::ComboBox preset;
     juce::ComboBox family, swing, sound;
-    juce::Slider bpm;
+    juce::Slider bpm, input, mix, output;
     juce::ToggleButton locks[6];
-    juce::TextButton analyse, randomise, midi, wav;
+    juce::TextButton analyse, randomise, midi, wav, match { "LEVEL MATCH" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> matchAttachment;
     std::shared_ptr<juce::FileChooser> chooser;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> familyAttachment, swingAttachment, soundAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> bpmAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> levelAttachment[3];
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> lockAttachment[6];
 };
 

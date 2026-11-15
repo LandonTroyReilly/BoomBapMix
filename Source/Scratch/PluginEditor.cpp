@@ -1,6 +1,7 @@
 #include "PluginEditor.h"
 
 #include "Parameters/ParameterIds.h"
+#include "UI/Chassis.h"
 #include "UI/Theme.h"
 
 #include <cmath>
@@ -8,6 +9,11 @@
 BoomBapScratchAudioProcessorEditor::BoomBapScratchAudioProcessorEditor (BoomBapScratchAudioProcessor& p)
     : AudioProcessorEditor (p), processor (p)
 {
+    for (int i = 0; i < processor.getNumPrograms(); ++i)
+        preset.addItem (processor.getProgramName (i), i + 1);
+    preset.setSelectedItemIndex (processor.getCurrentProgram(), juce::dontSendNotification);
+    preset.onChange = [this] { processor.setCurrentProgram (preset.getSelectedItemIndex()); };
+    addAndMakeVisible (preset);
     setLookAndFeel (&lookAndFeel);
     setResizable (true, true);
     setResizeLimits (1080, 720, 1800, 1200);
@@ -139,6 +145,14 @@ BoomBapScratchAudioProcessorEditor::BoomBapScratchAudioProcessorEditor (BoomBapS
     beatLabel.setText ("Beat", juce::dontSendNotification);
 
     auto& tree = processor.apvts;
+    auto fill = [&] (juce::ComboBox& box, const char* id)
+    {
+        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (tree.getParameter (id)))
+            box.addItemList (choice->choices, 1);
+    };
+    fill (gesture, bbs::id::gesture);
+    fill (pitchMode, bbs::id::pitchMode);
+    fill (bars, bbs::id::bars);
     gestureA = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (tree, bbs::id::gesture, gesture);
     pitchA = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (tree, bbs::id::pitchMode, pitchMode);
     barsA = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (tree, bbs::id::bars, bars);
@@ -150,7 +164,23 @@ BoomBapScratchAudioProcessorEditor::BoomBapScratchAudioProcessorEditor (BoomBapS
     manualA = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (tree, bbs::id::manual, manual);
     swingA = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (tree, bbs::id::swing, swing);
     trimA = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (tree, bbs::id::trim, trim);
-    for (auto* slider : { &travel, &timeScale, &ramp, &targetHz, &manual, &swing, &trim, &cueSlider, &beatSlider })
+    inputA = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (tree, bbs::id::input, input);
+    mixA = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (tree, bbs::id::mix, mix);
+    match.setClickingTogglesState (true);
+    match.setTooltip ("Keep the scratch as loud as the dry input. Input and Output still change the level.");
+    addAndMakeVisible (match);
+    matchA = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (tree, bbs::id::levelMatch, match);
+    inputLabel.setText ("Input", juce::dontSendNotification);
+    mixLabel.setText ("Mix", juce::dontSendNotification);
+    outputLabel.setText ("Output", juce::dontSendNotification);
+    for (auto* label : { &inputLabel, &mixLabel, &outputLabel })
+    {
+        label->setJustificationType (juce::Justification::centred);
+        label->setColour (juce::Label::textColourId, bbm::theme::muted());
+        label->setFont (juce::Font (juce::FontOptions (11.f)));
+        addAndMakeVisible (*label);
+    }
+    for (auto* slider : { &travel, &timeScale, &ramp, &targetHz, &manual, &swing, &trim, &input, &mix, &cueSlider, &beatSlider })
     {
         slider->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
         slider->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 72, 18);
@@ -228,9 +258,9 @@ void BoomBapScratchAudioProcessorEditor::refreshHits()
 
 void BoomBapScratchAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (bbm::theme::background());
-    g.setColour (bbm::theme::panel());
-    g.fillRect (0, 0, getWidth(), 62);
+    bbm::chassis::paintPlate (g, getLocalBounds());
+    g.setColour (bbm::theme::panel().withAlpha (0.88f));
+    g.fillRect (0, 0, getWidth(), 168);
     g.setColour (bbm::theme::text());
     g.setFont (juce::Font (juce::FontOptions (26.f)));
     g.drawText ("BOOM BAP SCRATCH", 20, 8, 420, 30, juce::Justification::left);
@@ -240,7 +270,7 @@ void BoomBapScratchAudioProcessorEditor::paint (juce::Graphics& g)
 
     if (shown == 1 || shown == 2)
     {
-        auto area = getLocalBounds().reduced (24, 0).withTrimmedTop (168).withHeight (180);
+        auto area = getLocalBounds().reduced (24, 0).withTrimmedTop (274).withHeight (180);
         g.setColour (bbm::theme::panel());
         g.fillRoundedRectangle (area.toFloat(), 8.f);
         auto view = processor.padView (processor.getSelectedPad());
@@ -263,7 +293,7 @@ void BoomBapScratchAudioProcessorEditor::paint (juce::Graphics& g)
     }
     if (shown == 2)
     {
-        auto lanes = getLocalBounds().reduced (24, 0).withTrimmedTop (360).withHeight (150);
+        auto lanes = getLocalBounds().reduced (24, 0).withTrimmedTop (466).withHeight (150);
         g.setColour (bbm::theme::panel());
         g.fillRoundedRectangle (lanes.toFloat(), 8.f);
         bbs::GestureSpec spec;
@@ -293,21 +323,34 @@ void BoomBapScratchAudioProcessorEditor::paint (juce::Graphics& g)
         g.setColour (bbm::theme::meter());
         g.strokePath (fader, juce::PathStrokeType (1.6f));
     }
+    bbm::chassis::paintScrews (g, getLocalBounds().toFloat());
 }
 
 void BoomBapScratchAudioProcessorEditor::layout()
 {
-    auto header = getLocalBounds().removeFromTop (62);
-    header.removeFromLeft (430);
-    trim.setBounds (header.removeFromRight (90).reduced (6, 8));
-    auto tabRow = getLocalBounds().withTrimmedTop (70).withHeight (32).reduced (16, 0);
+    auto header = getLocalBounds().removeFromTop (168);
+    preset.setBounds (header.removeFromLeft (220).reduced (16, 64));
+    match.setBounds (header.removeFromLeft (140).reduced (12, 64));
+    auto levels = header.removeFromRight (520).reduced (8, 8);
+    const int levelWidth = std::max (1, levels.getWidth() / 3);
+    auto placeLevel = [&] (juce::Slider& slider, juce::Label& label)
+    {
+        auto cell = levels.removeFromLeft (levelWidth);
+        label.setBounds (cell.removeFromBottom (16));
+        const int side = juce::jmin (cell.getWidth() - 8, cell.getHeight(), 140);
+        slider.setBounds (cell.withSizeKeepingCentre (side, side));
+    };
+    placeLevel (input, inputLabel);
+    placeLevel (mix, mixLabel);
+    placeLevel (trim, outputLabel);
+    auto tabRow = getLocalBounds().withTrimmedTop (176).withHeight (32).reduced (16, 0);
     for (auto& tab : tabs)
         tab.setBounds (tabRow.removeFromLeft (160).reduced (4, 2));
-    auto padRow = getLocalBounds().withTrimmedTop (108).withHeight (36).reduced (16, 0);
+    auto padRow = getLocalBounds().withTrimmedTop (214).withHeight (36).reduced (16, 0);
     for (auto& pad : pads)
         pad.setBounds (padRow.removeFromLeft (54).reduced (3, 2));
 
-    auto content = getLocalBounds().withTrimmedTop (shown == 0 ? 160 : 360).reduced (20, 8);
+    auto content = getLocalBounds().withTrimmedTop (shown == 0 ? 266 : 466).reduced (20, 8);
     if (shown == 0)
     {
         searchBox.setBounds (content.removeFromTop (32).removeFromLeft (360));

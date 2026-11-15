@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Common/LevelMatch.h"
+
 #include <juce_audio_processors/juce_audio_processors.h>
 
 class BoomBapSampleSynthAudioProcessor : public juce::AudioProcessor
@@ -22,10 +24,10 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return "Fit"; }
+    int getNumPrograms() override { return 6; }
+    int getCurrentProgram() override { return program; }
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
 
     void getStateInformation (juce::MemoryBlock& destData) override;
@@ -42,6 +44,8 @@ public:
     juce::AudioProcessorValueTreeState apvts;
 
 private:
+    void setRaw (const char* id, float raw);
+    int program = 0;
     double sr = 48000.0;
     float rootHz = 110.f;
     float partials[8] { 1.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f };
@@ -51,6 +55,7 @@ private:
     int voiceAge = 0;
     bool releasing = false;
     float phase[8] {};
+    boom::LevelMatch levelMatch;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BoomBapSampleSynthAudioProcessor)
 };

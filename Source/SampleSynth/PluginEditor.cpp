@@ -2,6 +2,7 @@
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
+#include "UI/Chassis.h"
 #include "UI/LookAndFeel.h"
 #include "UI/Theme.h"
 
@@ -14,7 +15,9 @@ public:
         : AudioProcessorEditor (p), processor (p)
     {
         setLookAndFeel (&lookAndFeel);
-        setSize (640, 320);
+        setResizable (true, true);
+        setResizeLimits (820, 480, 1800, 1100);
+        setSize (980, 560);
         title.setText ("BOOM BAP SAMPLE SYNTH", juce::dontSendNotification);
         title.setColour (juce::Label::textColourId, bbm::theme::copper());
         title.setFont (juce::Font (juce::FontOptions (18.f)));
@@ -25,10 +28,37 @@ public:
         addAndMakeVisible (note);
         status.setColour (juce::Label::textColourId, bbm::theme::text());
         addAndMakeVisible (status);
-        brightness.setSliderStyle (juce::Slider::LinearHorizontal);
-        brightness.setTextBoxStyle (juce::Slider::TextBoxRight, false, 70, 22);
+        for (int i = 0; i < processor.getNumPrograms(); ++i)
+            preset.addItem (processor.getProgramName (i), i + 1);
+        preset.setSelectedItemIndex (processor.getCurrentProgram(), juce::dontSendNotification);
+        preset.onChange = [this] { processor.setCurrentProgram (preset.getSelectedItemIndex()); };
+        addAndMakeVisible (preset);
+        for (auto* slider : { &brightness, &noise, &input, &mix, &output })
+        {
+            slider->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+            slider->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 16);
+        }
+        brightnessLabel.setText ("Brightness", juce::dontSendNotification);
+        noiseLabel.setText ("Noise", juce::dontSendNotification);
+        inputLabel.setText ("Input", juce::dontSendNotification);
+        mixLabel.setText ("Mix", juce::dontSendNotification);
+        outputLabel.setText ("Output", juce::dontSendNotification);
+        for (auto* label : { &brightnessLabel, &noiseLabel, &inputLabel, &mixLabel, &outputLabel })
+        {
+            label->setJustificationType (juce::Justification::centred);
+            label->setColour (juce::Label::textColourId, bbm::theme::muted());
+            addAndMakeVisible (*label);
+        }
         addAndMakeVisible (brightness);
+        addAndMakeVisible (noise);
+        addAndMakeVisible (input);
+        addAndMakeVisible (mix);
+        addAndMakeVisible (output);
         brightnessAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (processor.apvts, "sy.brightness", brightness);
+        noiseAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (processor.apvts, "sy.noise", noise);
+        inputAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (processor.apvts, "sy.input", input);
+        mixAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (processor.apvts, "sy.mix", mix);
+        outputAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (processor.apvts, "sy.output", output);
         load.setButtonText ("Load one-shot");
         midi.setButtonText ("Export MIDI");
         wav.setButtonText ("Export WAV");
@@ -38,20 +68,37 @@ public:
         addAndMakeVisible (load);
         addAndMakeVisible (midi);
         addAndMakeVisible (wav);
+        match.setClickingTogglesState (true);
+        match.setTooltip ("Hold the voice at the loudness it had when matching was turned on. Input, Mix, and Output still change the level.");
+        addAndMakeVisible (match);
+        matchAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (processor.apvts, "sy.levelMatch", match);
         startTimerHz (10);
     }
 
     ~BoomBapSampleSynthAudioProcessorEditor() override { setLookAndFeel (nullptr); }
 
-    void paint (juce::Graphics& g) override { g.fillAll (bbm::theme::background()); }
+    void paint (juce::Graphics& g) override { bbm::chassis::paintPlate (g, getLocalBounds()); }
 
     void resized() override
     {
         auto area = getLocalBounds().reduced (16);
-        title.setBounds (area.removeFromTop (28));
+        auto titleRow = area.removeFromTop (28);
+        match.setBounds (titleRow.removeFromRight (130).reduced (0, 2));
+        title.setBounds (titleRow);
         note.setBounds (area.removeFromTop (44));
+        preset.setBounds (area.removeFromTop (28).removeFromLeft (220));
         status.setBounds (area.removeFromTop (28));
-        brightness.setBounds (area.removeFromTop (32));
+        auto knobs = area.removeFromTop (juce::jmin (240, area.getHeight() - 40));
+        juce::Slider* sliders[] = { &brightness, &noise, &input, &mix, &output };
+        juce::Label* names[] = { &brightnessLabel, &noiseLabel, &inputLabel, &mixLabel, &outputLabel };
+        const int width = knobs.getWidth() / 5;
+        for (int i = 0; i < 5; ++i)
+        {
+            auto cell = knobs.removeFromLeft (width).reduced (8, 0);
+            names[i]->setBounds (cell.removeFromBottom (18));
+            const int side = juce::jmin (cell.getWidth(), cell.getHeight(), 180);
+            sliders[i]->setBounds (cell.withSizeKeepingCentre (side, side));
+        }
         auto row = area.removeFromTop (32);
         load.setBounds (row.removeFromLeft (140));
         row.removeFromLeft (8);
@@ -109,11 +156,13 @@ private:
 
     BoomBapSampleSynthAudioProcessor& processor;
     BoomLookAndFeel lookAndFeel;
-    juce::Label title, note, status;
-    juce::Slider brightness;
-    juce::TextButton load, midi, wav;
+    juce::Label title, note, status, brightnessLabel, noiseLabel, inputLabel, mixLabel, outputLabel;
+    juce::ComboBox preset;
+    juce::Slider brightness, noise, input, mix, output;
+    juce::TextButton load, midi, wav, match { "LEVEL MATCH" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> matchAttachment;
     std::shared_ptr<juce::FileChooser> chooser;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> brightnessAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> brightnessAttachment, noiseAttachment, inputAttachment, mixAttachment, outputAttachment;
 };
 
 juce::AudioProcessorEditor* BoomBapSampleSynthAudioProcessor::createEditor()

@@ -2,6 +2,7 @@
 
 #include "Parameters/ParameterIds.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -60,9 +61,68 @@ bool BoomBapScratchAudioProcessor::isBusesLayoutSupported (const BusesLayout& la
     return input == juce::AudioChannelSet::stereo() || input == juce::AudioChannelSet::disabled();
 }
 
+void BoomBapScratchAudioProcessor::setRaw (const char* id, float raw)
+{
+    if (auto* parameter = dynamic_cast<juce::RangedAudioParameter*> (apvts.getParameter (id)))
+        parameter->setValueNotifyingHost (parameter->convertTo0to1 (raw));
+}
+
+void BoomBapScratchAudioProcessor::setCurrentProgram (int index)
+{
+    program = std::clamp (index, 0, getNumPrograms() - 1);
+    setRaw (bbs::id::gesture, 0.f);
+    setRaw (bbs::id::travel, 0.12f);
+    setRaw (bbs::id::timeScale, 1.f);
+    setRaw (bbs::id::hamster, 0.f);
+    setRaw (bbs::id::ramp, 0.5f);
+    setRaw (bbs::id::pitchMode, 0.f);
+    setRaw (bbs::id::targetHz, 180.f);
+    setRaw (bbs::id::manual, 0.f);
+    setRaw (bbs::id::bars, 1.f);
+    setRaw (bbs::id::swing, 0.f);
+    setRaw (bbs::id::trim, 0.f);
+    if (program == 1)
+    {
+        setRaw (bbs::id::gesture, 2.f);
+        setRaw (bbs::id::travel, 0.08f);
+    }
+    else if (program == 2)
+    {
+        setRaw (bbs::id::gesture, 3.f);
+        setRaw (bbs::id::travel, 0.18f);
+        setRaw (bbs::id::ramp, 0.35f);
+    }
+    else if (program == 3)
+    {
+        setRaw (bbs::id::gesture, 1.f);
+        setRaw (bbs::id::travel, 0.28f);
+    }
+    else if (program == 4)
+    {
+        setRaw (bbs::id::gesture, 4.f);
+        setRaw (bbs::id::travel, 0.05f);
+        setRaw (bbs::id::timeScale, 1.2f);
+    }
+    else if (program == 5)
+    {
+        setRaw (bbs::id::pitchMode, 1.f);
+        setRaw (bbs::id::swing, 0.35f);
+        setRaw (bbs::id::bars, 1.f);
+    }
+}
+
+const juce::String BoomBapScratchAudioProcessor::getProgramName (int index)
+{
+    static const char* names[] = { "Baby", "Chirp", "Transform", "Forward", "Stab", "Match note" };
+    if (index < 0 || index >= getNumPrograms())
+        return {};
+    return names[index];
+}
+
 void BoomBapScratchAudioProcessor::prepareToPlay (double sampleRate, int)
 {
     hostSr = sampleRate > 1000.0 ? sampleRate : 48000.0;
+    levelMatch.prepare (hostSr);
     rec.assign ((size_t) (hostSr * 15.0), 0.f);
     recCount.store (0);
     havePpq = false;
@@ -264,6 +324,13 @@ void BoomBapScratchAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
         recCount.store (write);
     }
 
+    juce::AudioBuffer<float> dry (buffer.getNumChannels(), n);
+    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+        dry.copyFrom (ch, 0, buffer, ch, 0, n);
+    const float inGain = dbToLin (param (bbs::id::input));
+    if (inGain != 1.f)
+        dry.applyGain (inGain);
+
     for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
         buffer.clear (ch, 0, n);
 
@@ -351,6 +418,7 @@ void BoomBapScratchAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
     }
 
     const float trim = dbToLin (param (bbs::id::trim));
+    const float mix = std::clamp (param (bbs::id::mix, 1.f), 0.f, 1.f);
     float peak = 0.f;
     auto* left = buffer.getWritePointer (0);
     auto* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
@@ -360,11 +428,22 @@ void BoomBapScratchAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
         for (auto& voice : voices)
             sample += sampleVoice (voice, rampStep);
         sample = std::clamp (sample * trim, -2.f, 2.f);
-        left[i] = sample;
+        const float dryL = dry.getSample (0, i);
+        const float outL = mix >= 0.999f ? sample : dryL * (1.f - mix) + sample * mix;
+        left[i] = outL;
+        float outR = outL;
         if (right != nullptr)
-            right[i] = sample;
-        peak = std::max (peak, std::abs (sample));
+        {
+            const float dryR = dry.getNumChannels() > 1 ? dry.getSample (1, i) : dryL;
+            outR = mix >= 0.999f ? sample : dryR * (1.f - mix) + sample * mix;
+            right[i] = outR;
+        }
+        peak = std::max (peak, std::max (std::abs (outL), std::abs (outR)));
     }
+    const bool match = param (bbs::id::levelMatch) > 0.5f;
+    levelMatch.apply (left, right, dry.getReadPointer (0),
+                      dry.getNumChannels() > 1 ? dry.getReadPointer (1) : nullptr,
+                      n, match, trim);
     meter.store (peak);
 }
 

@@ -1,4 +1,5 @@
 #include "boombap/EchoProcessor.h"
+#include "boombap/Util.h"
 
 namespace boombap
 {
@@ -15,7 +16,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout echoLayout()
     layout.add (percentParam ("feedback", "Feedback", 0.35f));
     layout.add (percentParam ("tone", "Tone", 0.7f));
     layout.add (percentParam ("width", "Width", 0.1f));
+    layout.add (floatParam ("input", "Input", -24.f, 24.f, 0.f, 1.f, "dB"));
     layout.add (percentParam ("mix", "Mix", 0.45f));
+    layout.add (floatParam ("output", "Output", -12.f, 12.f, 0.f, 1.f, "dB"));
     layout.add (boolParam ("throw", "Throw", false));
     return layout;
 }
@@ -64,6 +67,7 @@ EchoProcessor::EchoProcessor()
     tone = rawOf ("tone");
     width = rawOf ("width");
     mix = rawOf ("mix");
+    output = rawOf ("output");
     throwButton = dynamic_cast<juce::AudioParameterBool*> (apvts.getParameter ("throw"));
 }
 
@@ -155,6 +159,7 @@ void EchoProcessor::processDsp (juce::AudioBuffer<float>& block, juce::AudioBuff
     dampL.setCutoff (processSampleRate, 500.f + toneValue * 14000.f);
     dampR.setCutoff (processSampleRate, 500.f + toneValue * 14000.f);
     mixS.setTargetValue (mix->load());
+    const float outGain = dbToGain (output->load());
 
     const float targetDelay = delaySamplesFor (typeIndex, timeValue);
     if (std::fabs (currentDelay - targetDelay) > std::max (8.f, targetDelay * 0.35f))
@@ -251,8 +256,8 @@ void EchoProcessor::processDsp (juce::AudioBuffer<float>& block, juce::AudioBuff
         {
             throwEnv *= throwCoef;
             const float wetMix = clampf (mixS.getNextValue() + throwEnv * (1.f - mix->load()), 0.f, 1.f);
-            left[i] = dryLeft[i] * (1.f - wetMix) + wetL * wetMix;
-            right[i] = dryRight[i] * (1.f - wetMix) + wetR * wetMix;
+            left[i] = (dryLeft[i] * (1.f - wetMix) + wetL * wetMix) * outGain;
+            right[i] = (dryRight[i] * (1.f - wetMix) + wetR * wetMix) * outGain;
         }
     }
 
@@ -269,8 +274,8 @@ void EchoProcessor::processDsp (juce::AudioBuffer<float>& block, juce::AudioBuff
         {
             throwEnv *= throwCoef;
             const float wetMix = clampf (baseMix + throwEnv * (1.f - baseMix), 0.f, 1.f);
-            left[i] = dryLeft[i] * (1.f - wetMix) + revL[i] * wetMix;
-            right[i] = dryRight[i] * (1.f - wetMix) + revR[i] * wetMix;
+            left[i] = (dryLeft[i] * (1.f - wetMix) + revL[i] * wetMix) * outGain;
+            right[i] = (dryRight[i] * (1.f - wetMix) + revR[i] * wetMix) * outGain;
         }
     }
 }
