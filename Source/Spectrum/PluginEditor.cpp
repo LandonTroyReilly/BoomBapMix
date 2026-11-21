@@ -1,5 +1,7 @@
 #include "PluginProcessor.h"
 
+#include "Shared/UI/HostViewRecovery.h"
+#include "Shared/UI/UpdateBadge.h"
 #include "UI/Chassis.h"
 #include "UI/LookAndFeel.h"
 #include "UI/Theme.h"
@@ -45,12 +47,18 @@ public:
         setResizeLimits (860, 520, 1800, 1100);
         setSize (1100, 680);
         title.setText ("BOOM BAP SPECTRUM", juce::dontSendNotification);
-        title.setColour (juce::Label::textColourId, bbm::theme::copper());
-        title.setFont (juce::Font (juce::FontOptions (18.f)));
+        title.setColour (juce::Label::textColourId, bbm::theme::ink());
+        title.setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
+        title.setFont (juce::Font (juce::FontOptions (20.f).withStyle ("Bold")));
+        title.setMinimumHorizontalScale (0.6f);
         addAndMakeVisible (title);
+        addAndMakeVisible (updateBadge);
         for (int i = 0; i < processor.getNumPrograms(); ++i)
             preset.addItem (processor.getProgramName (i), i + 1);
         preset.setSelectedItemIndex (processor.getCurrentProgram(), juce::dontSendNotification);
+        preset.setJustificationType (juce::Justification::centredLeft);
+        preset.setColour (juce::ComboBox::textColourId, bbm::theme::ink());
+        preset.setColour (juce::ComboBox::backgroundColourId, bbm::theme::raised());
         preset.onChange = [this] { processor.setCurrentProgram (preset.getSelectedItemIndex()); };
         addAndMakeVisible (preset);
         if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (processor.apvts.getParameter ("sp.listen")))
@@ -226,11 +234,14 @@ public:
     void resized() override
     {
         auto area = getLocalBounds().reduced (16);
-        auto header = area.removeFromTop (32);
-        title.setBounds (header.removeFromLeft (240));
-        preset.setBounds (header.removeFromLeft (220).reduced (8, 2));
-        listen.setBounds (header.removeFromLeft (160).reduced (8, 2));
-        match.setBounds (header.removeFromLeft (140).reduced (8, 2));
+        auto header = area.removeFromTop (40);
+        updateBadge.setBounds (header.removeFromRight (160).reduced (4, 4));
+        match.setBounds (header.removeFromRight (140).reduced (8, 2));
+        listen.setBounds (header.removeFromRight (160).reduced (8, 2));
+        title.setBounds (header.reduced (0, 2));
+        title.toFront (false);
+        preset.setBounds (area.removeFromTop (44).reduced (0, 4));
+        preset.toFront (false);
         auto levels = area.removeFromTop (156);
         juce::Slider* knobs[] = { &input, &mix, &output };
         const int knobWidth = levels.getWidth() / 3;
@@ -241,6 +252,10 @@ public:
             const int side = juce::jmin (cell.getWidth(), cell.getHeight(), 132);
             knobs[i]->setBounds (cell.withSizeKeepingCentre (side, side));
         }
+        plotBounds = area;
+        plotBounds.removeFromLeft (52);
+        plotBounds.removeFromRight (8);
+        plotBounds.removeFromBottom (26);
     }
 
     void mouseMove (const juce::MouseEvent& event) override
@@ -259,12 +274,7 @@ public:
 private:
     juce::Rectangle<int> plotArea() const
     {
-        auto area = getLocalBounds().reduced (16, 12);
-        area.removeFromTop (156);
-        area.removeFromLeft (52);
-        area.removeFromRight (8);
-        area.removeFromBottom (26);
-        return area;
+        return plotBounds;
     }
 
     static float xForHz (float hz, juce::Rectangle<float> plot)
@@ -319,8 +329,10 @@ private:
         repaint();
     }
 
+    juce::Rectangle<int> plotBounds;
     BoomBapSpectrumAudioProcessor& processor;
     BoomLookAndFeel lookAndFeel;
+    boombap::UpdateBadge updateBadge;
     juce::Label title;
     juce::Label levelLabel[3];
     juce::Slider input, mix, output;
@@ -335,6 +347,7 @@ private:
     std::vector<Pin> pins;
     juce::Point<float> hover;
     bool hovering = false;
+    bbm::HostViewRecovery hostViewRecovery { *this };
 };
 
 juce::AudioProcessorEditor* BoomBapSpectrumAudioProcessor::createEditor()

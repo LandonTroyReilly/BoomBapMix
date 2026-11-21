@@ -14,18 +14,16 @@ if (-not $cmake) {
 if (-not $cmake) { throw "CMake was not found." }
 & $cmake -S $root -B "$root\build\windows-x64" -G "Visual Studio 17 2022" -A x64
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& $cmake --build "$root\build\windows-x64" --config Release --parallel --target BoomBapMix_VST3 BoomBapScratch_VST3 BoomBapDrumPunch_VST3 BoomBapSpectrum_VST3 BoomBapNoise_VST3 BoomBapMagnetismus_VST3 BoomBapBassline_VST3 BoomBapSampleSynth_VST3 BoomBapDrums_VST3 BoomBapSamples_VST3 BoomBapLowEnd_VST3 BoomBapLofi_VST3 BoomBapEcho_VST3 BoomBapLoop_VST3 SoundSaturator_VST3 BoomBapLab_VST3 BoomBapMixTests BoomBapScratchTests BoomBapDrumPunchTests BoomBapSpectrumTests BoomBapNoiseTests BoomBapMagnetismusTests BoomBapBasslineTests BoomBapSampleSynthTests RenderCheck SoundSaturatorTests BoomBapLabTests
+& $cmake --build "$root\build\windows-x64" --config Release --parallel --target BoomBapMix_VST3 BoomBapDrumPunch_VST3 BoomBapSpectrum_VST3 BoomBapNoise_VST3 BoomBapMagnetismus_VST3 Transformer_VST3 BoomBapDrums_VST3 BoomBapSamples_VST3 BoomBapLowEnd_VST3 BoomBapLofi_VST3 BoomBapEcho_VST3 BoomBapLoop_VST3 SoundSaturator_VST3 BoomBapLab_VST3 BoomBapMixTests BoomBapDrumPunchTests BoomBapSpectrumTests BoomBapNoiseTests BoomBapMagnetismusTests TransformerTests UpdateTests RenderCheck SoundSaturatorTests BoomBapLabTests
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $bundles = @(
     "BoomBapMix_artefacts\Release\VST3\Boom Bap Mix.vst3",
-    "BoomBapScratch_artefacts\Release\VST3\Boom Bap Scratch.vst3",
     "BoomBapDrumPunch_artefacts\Release\VST3\Boom Bap Drum Punch.vst3",
     "BoomBapSpectrum_artefacts\Release\VST3\Boom Bap Master Spectrum.vst3",
     "BoomBapNoise_artefacts\Release\VST3\Boom Bap Noise.vst3",
     "BoomBapMagnetismus_artefacts\Release\VST3\Magnetismus.vst3",
-    "BoomBapBassline_artefacts\Release\VST3\Boom Bap Bassline.vst3",
-    "BoomBapSampleSynth_artefacts\Release\VST3\Boom Bap Sample Synth.vst3",
+    "Transformer_artefacts\Release\VST3\Transformer.vst3",
     "BoomBapDrums_artefacts\Release\VST3\BoomBap Drums.vst3",
     "BoomBapSamples_artefacts\Release\VST3\BoomBap Samples.vst3",
     "BoomBapLowEnd_artefacts\Release\VST3\BoomBap Low End.vst3",
@@ -61,7 +59,7 @@ if (-not $iscc) {
 if (-not $iscc) { throw "Inno Setup compiler was not found after install." }
 & $iscc "$root\installer\LandonReillyPlugins.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-$setup = Join-Path "$root\build\windows-x64\installer" "LandonReillyPlugins-Setup.exe"
+$setup = Join-Path "$root\build\windows-x64\installer" "BoomBapEffects-1.1.0-Windows-x64.exe"
 if (-not (Test-Path $setup)) { throw "Missing installer: $setup" }
-Copy-Item $setup (Join-Path "$root\installer" "LandonReillyPlugins-Setup.exe") -Force
+Copy-Item $setup (Join-Path "$root\installer" "BoomBapEffects-1.1.0-Windows-x64.exe") -Force
 exit 0

@@ -78,6 +78,12 @@ inline constexpr int encodeChainOrder (const int stages[kChainStageCount]) noexc
     return index;
 }
 
+inline constexpr int encodeChainOrder (int first, int second, int third, int fourth) noexcept
+{
+    const int stages[kChainStageCount] = { first, second, third, fourth };
+    return encodeChainOrder (stages);
+}
+
 namespace
 {
 constexpr bool chainOrderTableIsValid() noexcept

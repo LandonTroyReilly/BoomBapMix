@@ -60,7 +60,7 @@ struct MixChrome
 MixChrome chromeFor (juce::Rectangle<int> bounds)
 {
     MixChrome chrome;
-    chrome.header = bounds.removeFromTop (58);
+    chrome.header = bounds.removeFromTop (104);
     chrome.modes = bounds.removeFromTop (44).reduced (24, 6);
     chrome.description = bounds.removeFromTop (22).reduced (24, 0);
     chrome.footer = bounds.removeFromBottom (26).reduced (16, 2);
@@ -89,6 +89,10 @@ BoomBapMixAudioProcessorEditor::BoomBapMixAudioProcessorEditor (BoomBapMixAudioP
     setSize (processor.editorWidth.load(), processor.editorHeight.load());
 
     presets.setTextWhenNothingSelected ("Preset");
+    presets.setJustificationType (juce::Justification::centredLeft);
+    presets.setColour (juce::ComboBox::textColourId, bbm::theme::ink());
+    presets.setColour (juce::ComboBox::backgroundColourId, bbm::theme::raised());
+    presets.setColour (juce::ComboBox::outlineColourId, bbm::theme::ink());
     presets.onChange = [this]
     {
         if (updatingPresets)
@@ -98,6 +102,7 @@ BoomBapMixAudioProcessorEditor::BoomBapMixAudioProcessorEditor (BoomBapMixAudioP
             processor.applyFactoryPreset (id - 1);
     };
     addAndMakeVisible (presets);
+    addAndMakeVisible (updateBadge);
 
     abButton.onClick = [this] { processor.toggleAB(); };
     undoButton.onClick = [this] { processor.undoManager.undo(); };
@@ -133,9 +138,11 @@ BoomBapMixAudioProcessorEditor::BoomBapMixAudioProcessorEditor (BoomBapMixAudioP
         slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
         name.setText (text, juce::dontSendNotification);
         name.setJustificationType (juce::Justification::centred);
-        name.setColour (juce::Label::textColourId, bbm::theme::muted());
+        name.setColour (juce::Label::textColourId, bbm::theme::ink());
         readout.setJustificationType (juce::Justification::centred);
-        readout.setColour (juce::Label::textColourId, bbm::theme::text());
+        readout.setColour (juce::Label::textColourId, bbm::theme::ink());
+        readout.setColour (juce::Label::backgroundColourId, bbm::theme::lemon());
+        readout.setColour (juce::Label::outlineColourId, bbm::theme::ink());
         addAndMakeVisible (slider);
         addAndMakeVisible (name);
         addAndMakeVisible (readout);
@@ -309,11 +316,13 @@ void BoomBapMixAudioProcessorEditor::rebuildControls()
             auto label = std::make_unique<juce::Label>();
             label->setText (name, juce::dontSendNotification);
             label->setJustificationType (juce::Justification::centred);
-            label->setColour (juce::Label::textColourId, bbm::theme::muted());
+            label->setColour (juce::Label::textColourId, bbm::theme::ink());
             addAndMakeVisible (*label);
             auto value = std::make_unique<juce::Label>();
             value->setJustificationType (juce::Justification::centred);
-            value->setColour (juce::Label::textColourId, bbm::theme::text());
+            value->setColour (juce::Label::textColourId, bbm::theme::ink());
+            value->setColour (juce::Label::backgroundColourId, bbm::theme::lemon());
+            value->setColour (juce::Label::outlineColourId, bbm::theme::ink());
             value->setText (formatValue (param), juce::dontSendNotification);
             slider->onValueChange = [this, raw = slider.get(), valuePtr = value.get(), param, id]
             {
@@ -393,9 +402,9 @@ void BoomBapMixAudioProcessorEditor::paint (juce::Graphics& g)
     const auto chrome = chromeFor (getLocalBounds());
     bbm::chassis::paintCard (g, chrome.master.expanded (8, 4));
     bbm::chassis::paintCard (g, chrome.knobs.expanded (8, 4));
-    g.setColour (bbm::theme::text());
+    g.setColour (bbm::theme::ink());
     g.setFont (juce::Font (juce::FontOptions (22.f).withStyle ("Bold")));
-    g.drawText ("Boom Bap Mix", 22, 12, 280, 26, juce::Justification::left);
+    g.drawText ("Boom Bap Mix", 22, 10, 360, 28, juce::Justification::left);
     g.setFont (juce::Font (juce::FontOptions (12.5f)));
     g.setColour (bbm::theme::muted());
     g.drawText (modeSubtitle (shownMode < 0 ? 0 : shownMode), 24, 36, 260, 16, juce::Justification::left);
@@ -428,21 +437,24 @@ void BoomBapMixAudioProcessorEditor::layoutControls()
 {
     const auto chrome = chromeFor (getLocalBounds());
     auto header = chrome.header;
-    header.removeFromLeft (300);
+    auto top = header.removeFromTop (52);
+    updateBadge.setBounds (290, top.getY() + 10, 164, 32);
+    top.removeFromLeft (470);
     helpButton.setVisible (false);
     suggestButton.setVisible (false);
     activeLabel.setVisible (false);
-    bypassButton.setBounds (header.removeFromRight (96).reduced (4, 12));
-    matchButton.setBounds (header.removeFromRight (124).reduced (4, 12));
-    auto quality = header.removeFromRight (150);
-    qualityLabel.setBounds (quality.removeFromLeft (58).reduced (4, 12));
+    bypassButton.setBounds (top.removeFromRight (96).reduced (4, 10));
+    matchButton.setBounds (top.removeFromRight (124).reduced (4, 10));
+    auto quality = top.removeFromRight (150);
+    qualityLabel.setBounds (quality.removeFromLeft (58).reduced (4, 10));
     qualityLabel.setJustificationType (juce::Justification::centredRight);
     qualityLabel.setColour (juce::Label::textColourId, bbm::theme::muted());
-    oversampling.setBounds (quality.reduced (4, 14));
-    redoButton.setBounds (header.removeFromRight (68).reduced (4, 14));
-    undoButton.setBounds (header.removeFromRight (68).reduced (4, 14));
-    abButton.setBounds (header.removeFromRight (58).reduced (4, 14));
-    presets.setBounds (header.removeFromRight (juce::jmin (280, header.getWidth())).reduced (8, 14));
+    oversampling.setBounds (quality.reduced (4, 12));
+    redoButton.setBounds (top.removeFromRight (68).reduced (4, 12));
+    undoButton.setBounds (top.removeFromRight (68).reduced (4, 12));
+    abButton.setBounds (top.removeFromRight (58).reduced (4, 12));
+    presets.setBounds (header.reduced (16, 6));
+    presets.toFront (false);
 
     auto modes = chrome.modes;
     const int groupW = std::min (520, modes.getWidth());
@@ -511,8 +523,11 @@ void BoomBapMixAudioProcessorEditor::visibilityChanged()
 
 void BoomBapMixAudioProcessorEditor::resized()
 {
-    processor.editorWidth = getWidth();
-    processor.editorHeight = getHeight();
+    if (getWidth() >= 64 && getHeight() >= 64)
+    {
+        processor.editorWidth = getWidth();
+        processor.editorHeight = getHeight();
+    }
     layoutControls();
 }
 

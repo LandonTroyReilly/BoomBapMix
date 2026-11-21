@@ -622,6 +622,14 @@ void testFactoryPresets()
     const int hats = presetIndex ("Soft Hats");
     const int kick = presetIndex ("Boom Kick");
     EXPECT (sp >= 0 && clean >= 0 && hats >= 0 && kick >= 0);
+    const int glue = presetIndex ("Boom Bap Glue");
+    EXPECT (glue >= 0);
+    EXPECT (std::abs (kFactoryPresets[glue].tapeDriveDb - 2.0f) < 0.01f);
+    EXPECT (std::abs (kFactoryPresets[glue].tapeBodyDb - 0.5f) < 0.01f);
+    int glueOrder[kChainStageCount];
+    decodeChainOrder (kFactoryPresets[glue].chainOrder, glueOrder);
+    EXPECT (glueOrder[0] == stageVca && glueOrder[1] == stageFlux);
+    EXPECT (glueOrder[2] == stageTransformer && glueOrder[3] == stageTape);
     EXPECT (kFactoryPresets[sp].tapeDriveDb > kFactoryPresets[clean].tapeDriveDb + 6.0f);
     EXPECT (kFactoryPresets[hats].transformerBypass);
     EXPECT (! kFactoryPresets[kick].transformerBypass);
@@ -630,8 +638,7 @@ void testFactoryPresets()
     int transformersOn = 0;
     int transformersOff = 0;
     SoundSaturatorAudioProcessor processor;
-    const int keptOrder = 18;
-    setParam (processor, ids::chainOrder, (float) keptOrder);
+    setParam (processor, ids::chainOrder, 18.0f);
     for (int i = 0; i < kFactoryPresetCount; ++i)
     {
         processor.setCurrentProgram (i);
@@ -670,7 +677,7 @@ void testFactoryPresets()
         near (ids::mix, preset.mixPercent);
         near (ids::finalOutput, preset.finalOutputDb);
         EXPECT (rawOf (processor, ids::globalBypass) < 0.5f);
-        EXPECT ((int) std::lround (rawOf (processor, ids::chainOrder)) == keptOrder);
+        EXPECT ((int) std::lround (rawOf (processor, ids::chainOrder)) == preset.chainOrder);
         near (ids::vcaInput, 0.0f);
         near (ids::vcaOutput, 0.0f);
         near (ids::fluxInput, 0.0f);

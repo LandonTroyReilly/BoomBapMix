@@ -1,6 +1,8 @@
 #pragma once
 
 #include "PluginProcessor.h"
+#include "Shared/UI/HostViewRecovery.h"
+#include "Shared/UI/UpdateBadge.h"
 
 class BoomBapLabAudioProcessorEditor : public juce::AudioProcessorEditor,
                                        private juce::Timer
@@ -26,6 +28,7 @@ private:
 
     BoomBapLabAudioProcessor& lab;
     juce::ComboBox presetBox;
+    boombap::UpdateBadge updateBadge;
     juce::TextButton drumsButton { "Drums" };
     juce::TextButton samplesButton { "Samples" };
     juce::TextButton bassButton { "Bass" };
@@ -62,6 +65,7 @@ private:
     juce::ComboBox routeBox;
     juce::ComboBox echoBox;
     juce::ComboBox spaceBox;
+    bbm::HostViewRecovery hostViewRecovery { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BoomBapLabAudioProcessorEditor)
 };

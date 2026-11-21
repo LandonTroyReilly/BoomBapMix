@@ -696,8 +696,8 @@ void BoomBapMixAudioProcessor::setStateInformation (const void* data, int sizeIn
     else if (root.hasType ("PARAMS"))
         apvts.replaceState (root);
 
-    editorWidth = (int) root.getProperty ("editorW", 1320);
-    editorHeight = (int) root.getProperty ("editorH", 840);
+    editorWidth = juce::jlimit (1000, 2200, (int) root.getProperty ("editorW", 1320));
+    editorHeight = juce::jlimit (670, 1400, (int) root.getProperty ("editorH", 840));
     currentProgram = (int) root.getProperty ("program", 0);
     subTab[0] = (int) root.getProperty ("sub0", 0);
     subTab[1] = (int) root.getProperty ("sub1", 0);

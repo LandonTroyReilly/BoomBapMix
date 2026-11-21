@@ -1,5 +1,7 @@
 #include "PluginProcessor.h"
 
+#include "Shared/UI/HostViewRecovery.h"
+#include "Shared/UI/UpdateBadge.h"
 #include "UI/Chassis.h"
 #include "UI/LookAndFeel.h"
 #include "UI/Theme.h"
@@ -15,9 +17,12 @@ public:
         setResizeLimits (760, 460, 1800, 1100);
         setSize (920, 560);
         title.setText ("BOOM BAP DRUM PUNCH", juce::dontSendNotification);
-        title.setColour (juce::Label::textColourId, bbm::theme::copper());
-        title.setFont (juce::Font (juce::FontOptions (18.f)));
+        title.setColour (juce::Label::textColourId, bbm::theme::ink());
+        title.setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
+        title.setFont (juce::Font (juce::FontOptions (20.f).withStyle ("Bold")));
+        title.setMinimumHorizontalScale (0.6f);
         addAndMakeVisible (title);
+        addAndMakeVisible (updateBadge);
         note.setText ("Input drives the hit. Centre punch is the dry drum. Right brings it forward, left softens it. Mix blends that back, and Output trims the level.",
                       juce::dontSendNotification);
         note.setColour (juce::Label::textColourId, bbm::theme::muted());
@@ -26,6 +31,9 @@ public:
             preset.addItem (processor.getProgramName (i), i + 1);
         preset.setSelectedItemIndex (processor.getCurrentProgram(), juce::dontSendNotification);
         preset.onChange = [this] { processor.setCurrentProgram (preset.getSelectedItemIndex()); };
+        preset.setJustificationType (juce::Justification::centredLeft);
+        preset.setColour (juce::ComboBox::textColourId, bbm::theme::ink());
+        preset.setColour (juce::ComboBox::backgroundColourId, bbm::theme::raised());
         preset.setTooltip ("A starting punch amount and profile. The knob still moves after you pick one.");
         profile.addItemList ({ "Kick", "Snare", "Break", "Bus" }, 1);
         profile.setTooltip ("Kick and snare use different attack speeds. Break and bus move less.");
@@ -37,10 +45,11 @@ public:
         for (auto* label : { &presetLabel, &profileLabel, &punchLabel, &inputLabel, &mixLabel, &outputLabel })
         {
             label->setJustificationType (juce::Justification::centred);
-            label->setColour (juce::Label::textColourId, bbm::theme::muted());
+            label->setColour (juce::Label::textColourId, bbm::theme::ink());
             addAndMakeVisible (*label);
         }
         punchLabel.setText ("Punch", juce::dontSendNotification);
+        presetLabel.setJustificationType (juce::Justification::centredLeft);
         addAndMakeVisible (preset);
         addAndMakeVisible (profile);
         addAndMakeVisible (punch);
@@ -73,18 +82,19 @@ public:
     void resized() override
     {
         auto area = getLocalBounds().reduced (16);
-        auto titleRow = area.removeFromTop (28);
-        match.setBounds (titleRow.removeFromRight (130).reduced (0, 2));
+        auto titleRow = area.removeFromTop (36);
+        match.setBounds (titleRow.removeFromRight (130).reduced (0, 4));
+        updateBadge.setBounds (titleRow.removeFromRight (160).reduced (4, 4));
         title.setBounds (titleRow);
+        title.toFront (false);
         note.setBounds (area.removeFromTop (48));
-        auto labels = area.removeFromTop (16);
-        presetLabel.setBounds (labels.removeFromLeft (220));
-        labels.removeFromLeft (12);
-        profileLabel.setBounds (labels.removeFromLeft (180));
-        auto row = area.removeFromTop (28);
-        preset.setBounds (row.removeFromLeft (220));
-        row.removeFromLeft (12);
-        profile.setBounds (row.removeFromLeft (180));
+        auto presetRow = area.removeFromTop (44);
+        presetLabel.setBounds (presetRow.removeFromLeft (78).reduced (0, 8));
+        preset.setBounds (presetRow.reduced (0, 4));
+        preset.toFront (false);
+        auto profileRow = area.removeFromTop (36);
+        profileLabel.setBounds (profileRow.removeFromLeft (78).reduced (0, 6));
+        profile.setBounds (profileRow.removeFromLeft (220).reduced (0, 4));
         area.removeFromTop (8);
         gain.setBounds (area.removeFromBottom (24));
         auto knobs = area;
@@ -108,6 +118,7 @@ private:
 
     BoomBapDrumPunchAudioProcessor& processor;
     BoomLookAndFeel lookAndFeel;
+    boombap::UpdateBadge updateBadge;
     juce::Label title, note, gain, presetLabel, profileLabel, punchLabel, inputLabel, mixLabel, outputLabel;
     juce::Slider punch, input, mix, output;
     juce::ComboBox preset, profile;
@@ -115,6 +126,7 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> matchAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> punchAttachment, inputAttachment, mixAttachment, outputAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> profileAttachment;
+    bbm::HostViewRecovery hostViewRecovery { *this };
 };
 
 juce::AudioProcessorEditor* BoomBapDrumPunchAudioProcessor::createEditor()

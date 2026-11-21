@@ -167,6 +167,7 @@ void SoundSaturatorAudioProcessor::applyPreset (int index)
     set (ids::transformerOutput, 0.0f);
     set (ids::mix, preset.mixPercent);
     set (ids::finalOutput, preset.finalOutputDb);
+    set (ids::chainOrder, (float) preset.chainOrder);
     set (ids::globalBypass, 0.0f);
 
     updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withProgramChanged (true));

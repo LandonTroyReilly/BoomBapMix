@@ -21,6 +21,7 @@ function(suite_add_plugin target product code bundle processor entry)
 
     target_sources(${target} PRIVATE
         ${SUITE_CORE}
+        ${BOOM_SHARED_UI}
         ${processor}
         ${entry})
 
@@ -62,6 +63,7 @@ juce_add_console_app(RenderCheck PRODUCT_NAME "RenderCheck")
 target_sources(RenderCheck PRIVATE
     Tests/Suite/RenderCheck.cpp
     ${SUITE_CORE}
+    ${BOOM_SHARED_UI}
     Source/Suite/shared/Source/DrumsProcessor.cpp
     Source/Suite/shared/Source/SamplesProcessor.cpp
     Source/Suite/shared/Source/LowEndProcessor.cpp
@@ -96,7 +98,8 @@ juce_add_plugin(SoundSaturator
 
 target_sources(SoundSaturator PRIVATE
     Source/SoundSaturator/PluginProcessor.cpp
-    Source/SoundSaturator/PluginEditor.cpp)
+    Source/SoundSaturator/PluginEditor.cpp
+    ${BOOM_SHARED_UI})
 target_include_directories(SoundSaturator PRIVATE Source/SoundSaturator "${CMAKE_SOURCE_DIR}/Source")
 target_compile_definitions(SoundSaturator PUBLIC
     JUCE_WEB_BROWSER=0
@@ -112,7 +115,8 @@ juce_add_console_app(SoundSaturatorTests PRODUCT_NAME "SoundSaturatorTests")
 target_sources(SoundSaturatorTests PRIVATE
     Tests/SoundSaturator/DspTests.cpp
     Source/SoundSaturator/PluginProcessor.cpp
-    Source/SoundSaturator/PluginEditor.cpp)
+    Source/SoundSaturator/PluginEditor.cpp
+    ${BOOM_SHARED_UI})
 target_include_directories(SoundSaturatorTests PRIVATE Source/SoundSaturator "${CMAKE_SOURCE_DIR}/Source")
 target_compile_definitions(SoundSaturatorTests PRIVATE
     JUCE_WEB_BROWSER=0
@@ -140,7 +144,8 @@ juce_add_plugin(BoomBapLab
 
 target_sources(BoomBapLab PRIVATE
     Source/BoomBapLab/PluginProcessor.cpp
-    Source/BoomBapLab/PluginEditor.cpp)
+    Source/BoomBapLab/PluginEditor.cpp
+    ${BOOM_SHARED_UI})
 target_include_directories(BoomBapLab PRIVATE Source/BoomBapLab "${CMAKE_SOURCE_DIR}/Source")
 target_compile_definitions(BoomBapLab PUBLIC
     JUCE_WEB_BROWSER=0
@@ -156,7 +161,8 @@ juce_add_console_app(BoomBapLabTests PRODUCT_NAME "BoomBapLabTests")
 target_sources(BoomBapLabTests PRIVATE
     Tests/BoomBapLab/DspTests.cpp
     Source/BoomBapLab/PluginProcessor.cpp
-    Source/BoomBapLab/PluginEditor.cpp)
+    Source/BoomBapLab/PluginEditor.cpp
+    ${BOOM_SHARED_UI})
 target_include_directories(BoomBapLabTests PRIVATE Source/BoomBapLab "${CMAKE_SOURCE_DIR}/Source")
 target_compile_definitions(BoomBapLabTests PRIVATE
     JUCE_WEB_BROWSER=0

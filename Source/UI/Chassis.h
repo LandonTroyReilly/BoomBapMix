@@ -1,50 +1,48 @@
 #pragma once
 
-#include <juce_gui_basics/juce_gui_basics.h>
+#include "Theme.h"
+
+#include <juce_graphics/juce_graphics.h>
 
 namespace bbm::chassis
 {
 
-inline void paintScrew (juce::Graphics& g, float cx, float cy, float radius)
-{
-    g.setColour (juce::Colours::black.withAlpha (0.45f));
-    g.fillEllipse (cx - radius + 1.1f, cy - radius + 1.6f, radius * 2.f, radius * 2.f);
-
-    juce::ColourGradient head (juce::Colour (0xffe4ddd0), cx - radius * 0.35f, cy - radius * 0.45f,
-                               juce::Colour (0xff5a554c), cx + radius * 0.45f, cy + radius * 0.55f, true);
-    g.setGradientFill (head);
-    g.fillEllipse (cx - radius, cy - radius, radius * 2.f, radius * 2.f);
-    g.setColour (juce::Colour (0xff2a2722));
-    g.drawEllipse (cx - radius, cy - radius, radius * 2.f, radius * 2.f, 1.f);
-    g.setColour (juce::Colour (0xff1a1814).withAlpha (0.9f));
-    g.drawLine (cx - radius * 0.55f, cy, cx + radius * 0.55f, cy, 1.35f);
-}
-
-inline void paintScrews (juce::Graphics&, juce::Rectangle<float>)
-{
-}
-
 inline void paintPlate (juce::Graphics& g, juce::Rectangle<int> bounds)
 {
-    g.setColour (juce::Colour (0xff12100e));
+    g.setColour (theme::paper());
     g.fillRect (bounds);
-    g.setColour (juce::Colour (0xffe0a15a));
-    g.fillRect (bounds.getX(), bounds.getY(), bounds.getWidth(), 3);
+
+    auto plate = bounds.toFloat().reduced (8.f);
+    g.setColour (theme::paper().darker (0.03f));
+    g.fillRoundedRectangle (plate, 22.f);
+    g.setColour (theme::ink());
+    g.drawRoundedRectangle (plate, 22.f, 3.2f);
+    g.drawRoundedRectangle (plate.reduced (6.f), 16.f, 1.3f);
 }
 
-inline void paintCard (juce::Graphics& g, juce::Rectangle<int> bounds)
+inline void paintCard (juce::Graphics& g, juce::Rectangle<int> bounds, juce::Colour accent = theme::coral())
 {
     if (bounds.isEmpty())
         return;
 
-    g.setColour (juce::Colour (0xff1c1815));
-    g.fillRoundedRectangle (bounds.toFloat(), 14.f);
-    g.setColour (juce::Colour (0xff3a332c));
-    g.drawRoundedRectangle (bounds.toFloat().reduced (0.5f), 14.f, 1.4f);
+    auto card = bounds.toFloat();
+    g.setColour (theme::ink().withAlpha (0.16f));
+    g.fillRoundedRectangle (card.translated (3.f, 4.f), 18.f);
+    g.setColour (theme::raised());
+    g.fillRoundedRectangle (card, 18.f);
+    g.setColour (theme::ink());
+    g.drawRoundedRectangle (card.reduced (0.8f), 18.f, 2.4f);
+    g.drawRoundedRectangle (card.reduced (5.f), 14.f, 1.15f);
+
+    auto sticker = juce::Rectangle<float> (card.getX() + 14.f, card.getY() + 10.f, 34.f, 9.f);
+    g.setColour (accent);
+    g.fillRoundedRectangle (sticker, 2.f);
+    g.setColour (theme::ink());
+    g.drawRoundedRectangle (sticker, 2.f, 1.2f);
 }
 
 inline void paintKnob (juce::Graphics& g, juce::Rectangle<float> bounds, float angle,
-                       float startAngle, float endAngle, juce::Colour accent)
+                       float startAngle, float endAngle, juce::Colour accent, int detents = 0)
 {
     auto area = bounds.reduced (6.f);
     const float radius = juce::jmin (area.getWidth(), area.getHeight()) * 0.5f;
@@ -53,11 +51,26 @@ inline void paintKnob (juce::Graphics& g, juce::Rectangle<float> bounds, float a
 
     const auto centre = area.getCentre();
     const float track = radius * 0.78f;
-    const float thickness = juce::jmax (3.f, radius * 0.11f);
+    const float thickness = juce::jmax (3.4f, radius * 0.13f);
+    const float wobble[8] = { 1.00f, 0.94f, 1.05f, 0.96f, 1.07f, 0.93f, 1.03f, 0.97f };
+
+    if (detents > 1)
+    {
+        for (int i = 0; i < detents; ++i)
+        {
+            const float t = (float) i / (float) (detents - 1);
+            const float tickAngle = startAngle + t * (endAngle - startAngle);
+            const float length = radius * 0.12f * wobble[i % 8];
+            const auto outer = centre.getPointOnCircumference (track + thickness, tickAngle);
+            const auto inner = centre.getPointOnCircumference (track + thickness - length, tickAngle);
+            g.setColour (theme::ink().withAlpha (i % 5 == 0 ? 0.9f : 0.45f));
+            g.drawLine (inner.x, inner.y, outer.x, outer.y, i % 5 == 0 ? 1.6f : 1.f);
+        }
+    }
 
     juce::Path background;
     background.addCentredArc (centre.x, centre.y, track, track, 0.f, startAngle, endAngle, true);
-    g.setColour (juce::Colour (0xff3a332c));
+    g.setColour (theme::ink().withAlpha (0.35f));
     g.strokePath (background, juce::PathStrokeType (thickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
     if (angle > startAngle + 0.01f)
@@ -65,18 +78,33 @@ inline void paintKnob (juce::Graphics& g, juce::Rectangle<float> bounds, float a
         juce::Path value;
         value.addCentredArc (centre.x, centre.y, track, track, 0.f, startAngle, angle, true);
         g.setColour (accent);
-        g.strokePath (value, juce::PathStrokeType (thickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.strokePath (value, juce::PathStrokeType (thickness + 0.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
-    const float cap = radius * 0.58f;
-    g.setColour (juce::Colour (0xff2a241f));
+    const float cap = radius * 0.56f;
+    g.setColour (theme::ink().withAlpha (0.18f));
+    g.fillEllipse (centre.x - cap + 1.5f, centre.y - cap + 2.f, cap * 2.f, cap * 2.f);
+    g.setColour (theme::raised());
     g.fillEllipse (centre.x - cap, centre.y - cap, cap * 2.f, cap * 2.f);
-    g.setColour (juce::Colour (0xff4a4038));
-    g.drawEllipse (centre.x - cap, centre.y - cap, cap * 2.f, cap * 2.f, 1.2f);
+    g.setColour (theme::ink());
+    g.drawEllipse (centre.x - cap, centre.y - cap, cap * 2.f, cap * 2.f, 1.8f);
 
-    const auto pointer = centre.getPointOnCircumference (cap * 0.72f, angle);
+    const auto pointer = centre.getPointOnCircumference (cap * 0.78f, angle);
+    g.setColour (theme::ink());
+    g.drawLine (centre.x, centre.y, pointer.x, pointer.y, juce::jmax (2.f, radius * 0.07f));
     g.setColour (accent);
-    g.drawLine (centre.x, centre.y, pointer.x, pointer.y, juce::jmax (2.f, radius * 0.06f));
+    g.fillEllipse (pointer.x - 3.f, pointer.y - 3.f, 6.f, 6.f);
 }
 
-} // namespace bbm::chassis
+inline void paintScrews (juce::Graphics&, juce::Rectangle<float>)
+{
+}
+
+inline void paintScrew (juce::Graphics& g, float cx, float cy, float radius)
+{
+    g.setColour (theme::ink());
+    g.drawEllipse (cx - radius, cy - radius, radius * 2.f, radius * 2.f, 1.4f);
+    g.drawLine (cx - radius * 0.5f, cy, cx + radius * 0.5f, cy, 1.3f);
+}
+
+}

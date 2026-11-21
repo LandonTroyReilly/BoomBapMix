@@ -1,6 +1,8 @@
 #pragma once
 
 #include "PluginProcessor.h"
+#include "Shared/UI/HostViewRecovery.h"
+#include "Shared/UI/UpdateBadge.h"
 #include "UI/LookAndFeel.h"
 
 #include <memory>
@@ -26,6 +28,7 @@ private:
 
     BoomBapMixAudioProcessor& processor;
     BoomLookAndFeel lookAndFeel;
+    boombap::UpdateBadge updateBadge;
     juce::ComboBox presets;
     juce::TextButton abButton { "A/B" }, undoButton { "Undo" }, redoButton { "Redo" }, bypassButton { "BYPASS" }, helpButton { "HELP" };
     juce::TextButton modeButtons[3];
@@ -54,6 +57,7 @@ private:
     int shownSub = -1;
     int shownSpace = 0;
     bool updatingPresets = false;
+    bbm::HostViewRecovery hostViewRecovery { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BoomBapMixAudioProcessorEditor)
 };

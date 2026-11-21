@@ -1,4 +1,6 @@
 #include "PluginEditor.h"
+#include "Shared/UI/UpdateBadge.h"
+#include "UI/Chassis.h"
 #include "dsp/ChainOrder.h"
 #include "dsp/FactoryPresets.h"
 
@@ -7,148 +9,39 @@
 
 namespace
 {
-const juce::Colour kBackground { 0xff12100e };
-const juce::Colour kCard { 0xff1c1815 };
-const juce::Colour kInk { 0xfff4efe8 };
-const juce::Colour kMuted { 0xff8d8278 };
-const juce::Colour kBrass { 0xffe0a15a };
-const juce::Colour kCopper { 0xffd06a45 };
-const juce::Colour kGold { 0xffd7b07a };
-const juce::Colour kIron { 0xffa9c0c8 };
-
-juce::Colour accentOf (const juce::Button& button)
-{
-    const auto stored = juce::Colour::fromString (button.getProperties()["accent"].toString());
-    return stored.isTransparent() ? kBrass : stored;
-}
+const juce::Colour kBackground { 0xffF8EDCF };
+const juce::Colour kCard { 0xffFFF6D8 };
+const juce::Colour kInk { 0xff24304A };
+const juce::Colour kMuted { 0xff3E4C66 };
+const juce::Colour kBrass { 0xffF5C845 };
+const juce::Colour kCopper { 0xffF47B68 };
+const juce::Colour kGold { 0xffF5C845 };
+const juce::Colour kIron { 0xff54C5B8 };
 }
 
-SaturatorLookAndFeel::SaturatorLookAndFeel()
-{
-    setColour (juce::Slider::textBoxTextColourId, kInk);
-    setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-    setColour (juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
-    setColour (juce::Slider::textBoxHighlightColourId, kBrass.withAlpha (0.35f));
-    setColour (juce::Label::textColourId, kMuted);
-    setColour (juce::TooltipWindow::backgroundColourId, juce::Colour (0xff2a241f));
-    setColour (juce::TooltipWindow::textColourId, kInk);
-    setColour (juce::TooltipWindow::outlineColourId, juce::Colour (0xff4a4038));
-    setColour (juce::ComboBox::backgroundColourId, juce::Colour (0xff2a241f));
-    setColour (juce::ComboBox::textColourId, kInk);
-    setColour (juce::ComboBox::outlineColourId, juce::Colour (0xff4a4038));
-    setColour (juce::ComboBox::arrowColourId, kBrass);
-    setColour (juce::ComboBox::focusedOutlineColourId, kBrass);
-    setColour (juce::PopupMenu::backgroundColourId, kCard);
-    setColour (juce::PopupMenu::textColourId, kInk);
-    setColour (juce::PopupMenu::headerTextColourId, kBrass);
-    setColour (juce::PopupMenu::highlightedBackgroundColourId, kBrass);
-    setColour (juce::PopupMenu::highlightedTextColourId, juce::Colour (0xff1a120c));
-}
-
-void SaturatorLookAndFeel::drawRotarySlider (juce::Graphics& graphics, int x, int y, int width, int height,
-                                             float sliderPos, float startAngle, float endAngle, juce::Slider& slider)
-{
-    auto bounds = juce::Rectangle<float> ((float) x, (float) y, (float) width, (float) height).reduced (6.0f);
-    const float radius = juce::jmin (bounds.getWidth(), bounds.getHeight()) * 0.5f;
-    const auto centre = bounds.getCentre();
-    const float angle = startAngle + sliderPos * (endAngle - startAngle);
-    const float track = radius * 0.78f;
-    const float thickness = juce::jmax (3.0f, radius * 0.11f);
-    auto colour = slider.findColour (juce::Slider::rotarySliderFillColourId);
-    if (! slider.isEnabled())
-        colour = colour.withMultipliedAlpha (0.35f);
-
-    juce::Path background;
-    background.addCentredArc (centre.x, centre.y, track, track, 0.0f, startAngle, endAngle, true);
-    graphics.setColour (juce::Colour (0xff3a332c));
-    graphics.strokePath (background, juce::PathStrokeType (thickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
-    if (sliderPos > 0.001f)
-    {
-        juce::Path value;
-        value.addCentredArc (centre.x, centre.y, track, track, 0.0f, startAngle, angle, true);
-        graphics.setColour (colour);
-        graphics.strokePath (value, juce::PathStrokeType (thickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    }
-
-    const float cap = radius * 0.58f;
-    graphics.setColour (slider.isEnabled() ? juce::Colour (0xff2a241f) : juce::Colour (0xff221e1b));
-    graphics.fillEllipse (centre.x - cap, centre.y - cap, cap * 2.0f, cap * 2.0f);
-    graphics.setColour (juce::Colour (0xff4a4038));
-    graphics.drawEllipse (centre.x - cap, centre.y - cap, cap * 2.0f, cap * 2.0f, 1.2f);
-
-    const auto pointer = centre.getPointOnCircumference (cap * 0.72f, angle);
-    graphics.setColour (colour);
-    graphics.drawLine (centre.x, centre.y, pointer.x, pointer.y, 2.0f);
-}
-
-void SaturatorLookAndFeel::drawButtonBackground (juce::Graphics& graphics, juce::Button& button, const juce::Colour&,
+void SaturatorLookAndFeel::drawButtonBackground (juce::Graphics& graphics, juce::Button& button, const juce::Colour& background,
                                                  bool highlighted, bool down)
 {
-    const auto kind = button.getProperties()["kind"].toString();
-    const bool on = button.getToggleState();
-    auto accent = accentOf (button);
-    auto bounds = button.getLocalBounds().toFloat().reduced (1.0f);
-
-    if (kind == "power")
-    {
-        auto colour = on ? accent : juce::Colour (0xff5c534b);
-        if (! button.isEnabled())
-            colour = colour.withMultipliedAlpha (0.4f);
-        else if (highlighted)
-            colour = colour.brighter (0.12f);
-        if (down)
-            colour = colour.darker (0.15f);
-
-        graphics.setColour (on ? accent.withAlpha (0.16f) : juce::Colour (0xff161310));
-        graphics.fillEllipse (bounds);
-        graphics.setColour (colour);
-        graphics.drawEllipse (bounds.reduced (0.7f), 1.5f);
-
-        const auto centre = bounds.getCentre();
-        const float radius = bounds.getWidth() * 0.22f;
-        juce::Path arc;
-        arc.addCentredArc (centre.x, centre.y + radius * 0.12f, radius, radius, 0.0f,
-                           juce::degreesToRadians (48.0f), juce::degreesToRadians (312.0f), true);
-        graphics.strokePath (arc, juce::PathStrokeType (1.7f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        graphics.drawLine (centre.x, centre.y - radius * 1.2f, centre.x, centre.y + radius * 0.05f, 1.7f);
+    BoomLookAndFeel::drawButtonBackground (graphics, button, background, highlighted, down);
+    if (button.getProperties()["kind"].toString() != "power")
         return;
-    }
 
-    auto fill = on ? accent : juce::Colour (0xff2a241f);
-    if (! button.isEnabled())
-        fill = fill.withMultipliedAlpha (0.45f);
-    else if (highlighted)
-        fill = fill.brighter (0.08f);
-    if (down)
-        fill = fill.darker (0.12f);
-
-    const float corner = kind == "bypass" ? 8.0f : 7.0f;
-    graphics.setColour (fill);
-    graphics.fillRoundedRectangle (bounds, corner);
-    graphics.setColour (on ? accent.brighter (0.25f) : juce::Colour (0xff4a4038));
-    graphics.drawRoundedRectangle (bounds, corner, 1.0f);
+    auto bounds = button.getLocalBounds().toFloat().reduced (1.0f);
+    const auto centre = bounds.getCentre();
+    const float radius = juce::jmin (bounds.getWidth(), bounds.getHeight()) * 0.22f;
+    graphics.setColour (bbm::theme::ink());
+    juce::Path arc;
+    arc.addCentredArc (centre.x, centre.y + radius * 0.15f, radius, radius, 0.0f,
+                       juce::degreesToRadians (50.0f), juce::degreesToRadians (310.0f), true);
+    graphics.strokePath (arc, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    graphics.drawLine (centre.x, centre.y - radius * 1.15f, centre.x, centre.y + radius * 0.05f, 2.0f);
 }
 
-void SaturatorLookAndFeel::drawButtonText (juce::Graphics& graphics, juce::TextButton& button, bool, bool)
+void SaturatorLookAndFeel::drawButtonText (juce::Graphics& graphics, juce::TextButton& button, bool highlighted, bool down)
 {
     if (button.getProperties()["kind"].toString() == "power")
         return;
-
-    auto text = button.getToggleState() ? juce::Colour (0xff1a120c) : kInk;
-    if (! button.isEnabled())
-        text = text.withMultipliedAlpha (0.45f);
-    graphics.setColour (text);
-    graphics.setFont (juce::FontOptions (12.5f));
-    graphics.drawFittedText (button.getButtonText(), button.getLocalBounds().reduced (4, 0), juce::Justification::centred, 1);
-}
-
-juce::Label* SaturatorLookAndFeel::createSliderTextBox (juce::Slider& slider)
-{
-    auto* label = LookAndFeel_V4::createSliderTextBox (slider);
-    label->setFont (juce::FontOptions (12.0f));
-    label->setJustificationType (juce::Justification::centred);
-    return label;
+    juce::LookAndFeel_V4::drawButtonText (graphics, button, highlighted, down);
 }
 
 SoundSaturatorAudioProcessorEditor::SoundSaturatorAudioProcessorEditor (SoundSaturatorAudioProcessor& processorIn)
@@ -159,6 +52,7 @@ SoundSaturatorAudioProcessorEditor::SoundSaturatorAudioProcessorEditor (SoundSat
     setLookAndFeel (&lookAndFeel);
     setColour (juce::ResizableWindow::backgroundColourId, kBackground);
     addAndMakeVisible (surface);
+    surface.addAndMakeVisible (updateBadge);
 
     juce::String lastGroup;
     for (int index = 0; index < kFactoryPresetCount; ++index)
@@ -173,6 +67,10 @@ SoundSaturatorAudioProcessorEditor::SoundSaturatorAudioProcessorEditor (SoundSat
         presetBox.addItem (preset.name, index + 1);
     }
     presetBox.setTextWhenNothingSelected ("Preset");
+    presetBox.setJustificationType (juce::Justification::centredLeft);
+    presetBox.setColour (juce::ComboBox::textColourId, kInk);
+    presetBox.setColour (juce::ComboBox::backgroundColourId, kCard);
+    presetBox.setColour (juce::ComboBox::outlineColourId, kInk);
     presetBox.setTooltip (kFactoryPresets[processor.getCurrentProgram()].detail);
     presetBox.onChange = [this]
     {
@@ -299,7 +197,7 @@ void SoundSaturatorAudioProcessorEditor::addKnob (juce::Slider& slider, juce::La
     label.setText (text, juce::dontSendNotification);
     label.setJustificationType (juce::Justification::centred);
     label.setFont (juce::FontOptions (12.0f));
-    label.setColour (juce::Label::textColourId, kMuted);
+    label.setColour (juce::Label::textColourId, bbm::theme::ink());
     surface.addAndMakeVisible (label);
 
     sliderAttachments.push_back (std::make_unique<SliderAttachment> (processor.apvts, parameterId, slider));
@@ -419,21 +317,12 @@ void SoundSaturatorAudioProcessorEditor::paintCard (juce::Graphics& graphics, ju
                                                     const juce::String& title, const juce::String& route,
                                                     juce::Colour accent, bool active, bool lifted)
 {
-    graphics.setColour (lifted ? kCard.brighter (0.08f) : kCard);
-    graphics.fillRoundedRectangle (bounds.toFloat(), 14.0f);
-    graphics.setColour (active ? accent.withAlpha (lifted ? 1.0f : 0.9f) : juce::Colour (0xff3a332c));
-    graphics.drawRoundedRectangle (bounds.toFloat().reduced (0.5f), 14.0f, lifted ? 2.0f : 1.4f);
+    bbm::chassis::paintCard (graphics, bounds, active ? accent : kMuted);
 
-    auto header = bounds.reduced (16, 10).removeFromTop (40);
+    auto header = bounds.reduced (16, 22).removeFromTop (36);
     header.removeFromRight (100);
-    auto titleArea = header.removeFromTop (20);
-    auto grip = titleArea.removeFromLeft (14);
-    graphics.setColour (kMuted);
-    for (int line = 0; line < 3; ++line)
-    {
-        const float y = grip.getY() + 4.0f + (float) line * 4.0f;
-        graphics.fillRoundedRectangle (grip.getX() + 1.0f, y, 8.0f, 1.6f, 0.8f);
-    }
+    auto titleArea = header.removeFromTop (18);
+    titleArea.removeFromLeft (28);
 
     graphics.setColour (active ? kInk : kMuted);
     graphics.setFont (juce::FontOptions (15.0f).withStyle ("Bold"));
@@ -469,7 +358,7 @@ void SoundSaturatorAudioProcessorEditor::paintMeter (juce::Graphics& graphics, j
 
 void SoundSaturatorAudioProcessorEditor::paint (juce::Graphics& graphics)
 {
-    graphics.fillAll (kBackground);
+    bbm::chassis::paintPlate (graphics, getLocalBounds());
 }
 
 void SoundSaturatorAudioProcessorEditor::ZoomSurface::paint (juce::Graphics& graphics)
@@ -524,16 +413,14 @@ void SoundSaturatorAudioProcessorEditor::syncZoomButtons()
 
 void SoundSaturatorAudioProcessorEditor::paintInterface (juce::Graphics& graphics)
 {
-    graphics.fillAll (kBackground);
-    graphics.setColour (kBrass);
-    graphics.fillRect (0, 0, kDesignWidth, 3);
+    bbm::chassis::paintPlate (graphics, { 0, 0, kDesignWidth, kDesignHeight });
 
     graphics.setColour (kInk);
-    graphics.setFont (juce::FontOptions (22.0f).withStyle ("Bold"));
-    graphics.drawText ("Sound Saturator", 22, 16, 280, 28, juce::Justification::centredLeft);
+    graphics.setFont (juce::FontOptions (24.0f).withStyle ("Bold"));
+    graphics.drawText ("Sound Saturator", 210, 22, 460, 32, juce::Justification::centredLeft);
     graphics.setColour (kMuted);
     graphics.setFont (juce::FontOptions (12.5f));
-    graphics.drawText ("Drag a title to move that stage. Each one keeps its own in and out.", 24, 44, 520, 16, juce::Justification::centredLeft);
+    graphics.drawText ("Drag a title to move that stage. Each one keeps its own in and out.", 24, 118, 640, 16, juce::Justification::centredLeft);
 
     for (int slot = 0; slot < kChainStageCount - 1; ++slot)
     {
@@ -765,21 +652,22 @@ void SoundSaturatorAudioProcessorEditor::resized()
 void SoundSaturatorAudioProcessorEditor::layoutInterface()
 {
     auto area = juce::Rectangle<int> (0, 0, kDesignWidth, kDesignHeight).reduced (18);
-    auto header = area.removeFromTop (58);
-    globalBypass.setBounds (header.removeFromRight (104).withSizeKeepingCentre (104, 32));
-    header.removeFromRight (8);
-    levelMatch.setBounds (header.removeFromRight (132).withSizeKeepingCentre (132, 32));
-    header.removeFromRight (10);
-    auto zoomArea = header.removeFromRight (174).withSizeKeepingCentre (174, 32);
-    header.removeFromRight (6);
-    zoomLabel.setBounds (header.removeFromRight (52).withSizeKeepingCentre (52, 32));
+    auto header = area.removeFromTop (108);
+    auto titleRow = header.removeFromTop (40);
+    updateBadge.setBounds (titleRow.removeFromLeft (176).reduced (0, 4));
+    globalBypass.setBounds (titleRow.removeFromRight (104).withSizeKeepingCentre (104, 32));
+    titleRow.removeFromRight (8);
+    levelMatch.setBounds (titleRow.removeFromRight (132).withSizeKeepingCentre (132, 32));
+    titleRow.removeFromRight (10);
+    auto zoomArea = titleRow.removeFromRight (174).withSizeKeepingCentre (174, 32);
+    titleRow.removeFromRight (6);
+    zoomLabel.setBounds (titleRow.removeFromRight (52).withSizeKeepingCentre (52, 32));
     const int zoomWidth = zoomArea.getWidth() / 3;
     zoomSmall.setBounds (zoomArea.removeFromLeft (zoomWidth).reduced (3, 0));
     zoomMedium.setBounds (zoomArea.removeFromLeft (zoomWidth).reduced (3, 0));
     zoomFull.setBounds (zoomArea.reduced (3, 0));
-    header.removeFromRight (10);
-    const int presetWidth = juce::jmin (300, header.getWidth() / 2);
-    presetBox.setBounds (header.removeFromRight (presetWidth).withSizeKeepingCentre (presetWidth, 32));
+    presetBox.setBounds (header.reduced (2, 4));
+    presetBox.toFront (false);
 
     meterBounds = area.removeFromRight (132).reduced (4, 8);
     area.removeFromRight (10);

@@ -1,5 +1,7 @@
 #include "PluginProcessor.h"
 
+#include "Shared/UI/HostViewRecovery.h"
+#include "Shared/UI/UpdateBadge.h"
 #include "UI/Chassis.h"
 #include "UI/LookAndFeel.h"
 #include "UI/Theme.h"
@@ -15,9 +17,12 @@ public:
         setResizeLimits (820, 560, 1800, 1200);
         setSize (980, 680);
         title.setText ("BOOM BAP NOISE", juce::dontSendNotification);
-        title.setColour (juce::Label::textColourId, bbm::theme::copper());
-        title.setFont (juce::Font (juce::FontOptions (18.f)));
+        title.setColour (juce::Label::textColourId, bbm::theme::ink());
+        title.setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
+        title.setFont (juce::Font (juce::FontOptions (20.f).withStyle ("Bold")));
+        title.setMinimumHorizontalScale (0.6f);
         addAndMakeVisible (title);
+        addAndMakeVisible (updateBadge);
         note.setText ("Four seeded layers. All Off is the input. Rain and dust are synthesized. No factory field recordings.",
                       juce::dontSendNotification);
         note.setColour (juce::Label::textColourId, bbm::theme::muted());
@@ -25,6 +30,9 @@ public:
         for (int i = 0; i < processor.getNumPrograms(); ++i)
             preset.addItem (processor.getProgramName (i), i + 1);
         preset.setSelectedItemIndex (processor.getCurrentProgram(), juce::dontSendNotification);
+        preset.setJustificationType (juce::Justification::centredLeft);
+        preset.setColour (juce::ComboBox::textColourId, bbm::theme::ink());
+        preset.setColour (juce::ComboBox::backgroundColourId, bbm::theme::raised());
         preset.onChange = [this]
         {
             processor.setCurrentProgram (preset.getSelectedItemIndex());
@@ -107,11 +115,14 @@ public:
     void resized() override
     {
         auto area = getLocalBounds().reduced (16);
-        auto titleRow = area.removeFromTop (28);
-        match.setBounds (titleRow.removeFromRight (130).reduced (0, 2));
+        auto titleRow = area.removeFromTop (44);
+        match.setBounds (titleRow.removeFromRight (130).reduced (0, 4));
+        updateBadge.setBounds (titleRow.removeFromRight (160).reduced (4, 4));
         title.setBounds (titleRow);
+        title.toFront (false);
         note.setBounds (area.removeFromTop (36));
-        preset.setBounds (area.removeFromTop (28).removeFromLeft (240));
+        preset.setBounds (area.removeFromTop (44).reduced (0, 4));
+        preset.toFront (false);
         area.removeFromTop (8);
         auto row = area.removeFromTop (28);
         mains.setBounds (row.removeFromLeft (140));
@@ -152,6 +163,7 @@ public:
 private:
     BoomBapNoiseAudioProcessor& processor;
     BoomLookAndFeel lookAndFeel;
+    boombap::UpdateBadge updateBadge;
     juce::Label title, note, seedLabel, duckLabel, inputLabel, mixLabel, outputLabel;
     juce::Slider input, mix, output;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> driveAttachment[3];
@@ -168,6 +180,7 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> mainsAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> typeAttachment[BoomBapNoiseAudioProcessor::layerCount];
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> levelAttachment[BoomBapNoiseAudioProcessor::layerCount];
+    bbm::HostViewRecovery hostViewRecovery { *this };
 };
 
 juce::AudioProcessorEditor* BoomBapNoiseAudioProcessor::createEditor()

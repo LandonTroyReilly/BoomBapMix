@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ChainOrder.h"
+
 // Boom-bap factory bank. Stages left at their defaults stay out of the sound:
 // VCA on at 1:1 is neutral, and Flux, Tape and Transformers start bypassed.
 // Nickel is the short flux window, Cobalt the middle, Iron the long one.
@@ -38,19 +40,21 @@ struct FactoryPreset
     bool transformerBypass = true;
     float mixPercent = 100.0f;
     float finalOutputDb = 0.0f;
+    int chainOrder = 0;
 };
 
 inline constexpr FactoryPreset kFactoryPresets[] = {
     { .name = "Init", .group = "Start", .detail = "Neutral. VCA at 1:1, every colour stage off." },
 
     { .name = "Boom Bap Glue", .group = "Masters",
-      .detail = "Slow RMS glue, a little iron, tape body and 30 Hz weight.",
+      .detail = "Slow RMS glue. Transformers sit ahead of a light tape: drive 2, body 0.5.",
       .vcaThresholdDb = -20.0f, .vcaRatio = 1, .vcaTiming = 6, .vcaKneeDb = 8.0f, .vcaDetector = 1,
       .vcaScHpf = true, .vcaScHpfHz = 80.0f, .vcaMakeupDb = 1.5f,
       .fluxMode = 2, .fluxIntensity = 0.35f, .magneticDriveDb = 2.0f, .attackPreserve = 0.25f, .fluxBypass = false,
-      .tapeDriveDb = 5.0f, .tapeBodyDb = 1.6f, .tapeBypass = false,
+      .tapeDriveDb = 2.0f, .tapeBodyDb = 0.5f, .tapeBypass = false,
       .transformerDriveDb = 3.0f, .transformerWeightDb = 4.0f, .transformerBypass = false,
-      .finalOutputDb = -1.5f },
+      .finalOutputDb = -1.5f,
+      .chainOrder = encodeChainOrder (stageVca, stageFlux, stageTransformer, stageTape) },
 
     { .name = "Dusty 90s Master", .group = "Masters",
       .detail = "Low-bias tape, long iron flux and a deep transformer bump.",

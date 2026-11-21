@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(BoomBapMix VERSION 1.0.0 LANGUAGES C CXX)
+project(BoomBapMix VERSION 1.1.0 LANGUAGES C CXX)
+
+set(BOOM_SHARED_UI
+    Source/UI/LookAndFeel.cpp
+    Source/Shared/Updates/ReleaseCheck.cpp
+    Source/Shared/UI/UpdateBadge.cpp)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -40,7 +45,7 @@ juce_add_plugin(BoomBapMix
 target_sources(BoomBapMix PRIVATE
     ${BBM_SHARED_SOURCES}
     Source/PluginEditor.cpp
-    Source/UI/LookAndFeel.cpp)
+    ${BOOM_SHARED_UI})
 
 target_include_directories(BoomBapMix PRIVATE Source)
 
@@ -70,64 +75,6 @@ target_compile_definitions(BoomBapMixTests PRIVATE
     JUCE_VST3_CAN_REPLACE_VST2=0)
 
 target_link_libraries(BoomBapMixTests PRIVATE
-    juce::juce_audio_utils
-    juce::juce_dsp
-    juce::juce_recommended_config_flags
-    juce::juce_recommended_warning_flags)
-
-set(BBSC_SOURCES
-    Source/Scratch/PluginProcessor.cpp
-    Source/Scratch/Parameters/ParameterLayout.cpp
-    Source/Scratch/Index/FolderIndex.cpp)
-
-juce_add_plugin(BoomBapScratch
-    COMPANY_NAME "Landon Reilly"
-    BUNDLE_ID com.boombapstudio.boombapscratch
-    IS_SYNTH TRUE
-    NEEDS_MIDI_INPUT TRUE
-    NEEDS_MIDI_OUTPUT FALSE
-    IS_MIDI_EFFECT FALSE
-    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
-    COPY_PLUGIN_AFTER_BUILD FALSE
-    PLUGIN_MANUFACTURER_CODE LnRy
-    PLUGIN_CODE BbSc
-    FORMATS VST3
-    PRODUCT_NAME "Boom Bap Scratch"
-    VST3_CATEGORIES Instrument)
-
-target_sources(BoomBapScratch PRIVATE
-    ${BBSC_SOURCES}
-    Source/Scratch/PluginEditor.cpp
-    Source/UI/LookAndFeel.cpp)
-
-target_include_directories(BoomBapScratch PRIVATE Source/Scratch Source)
-
-target_compile_definitions(BoomBapScratch PUBLIC
-    JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
-    JUCE_VST3_CAN_REPLACE_VST2=0)
-
-target_link_libraries(BoomBapScratch PRIVATE
-    juce::juce_audio_utils
-    juce::juce_dsp
-    juce::juce_recommended_config_flags
-    juce::juce_recommended_warning_flags)
-
-juce_add_console_app(BoomBapScratchTests PRODUCT_NAME "BoomBapScratchTests")
-
-target_sources(BoomBapScratchTests PRIVATE
-    ${BBSC_SOURCES}
-    Tests/Scratch/ScratchTests.cpp
-    Tests/Scratch/HeadlessEditor.cpp)
-
-target_include_directories(BoomBapScratchTests PRIVATE Source/Scratch Source)
-
-target_compile_definitions(BoomBapScratchTests PRIVATE
-    JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
-    JUCE_VST3_CAN_REPLACE_VST2=0)
-
-target_link_libraries(BoomBapScratchTests PRIVATE
     juce::juce_audio_utils
     juce::juce_dsp
     juce::juce_recommended_config_flags

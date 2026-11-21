@@ -1,17 +1,18 @@
 #include "PluginEditor.h"
 #include "../UI/Chassis.h"
+#include "Shared/UI/UpdateBadge.h"
 #include "dsp/FactoryPresets.h"
 
 namespace
 {
 constexpr int kPanelWidth = 1120;
 constexpr int kPanelHeight = 960;
-const juce::Colour kInk { 0xff12100e };
-const juce::Colour kCard { 0xff1c1a17 };
-const juce::Colour kCream { 0xfff4efe6 };
-const juce::Colour kMuted { 0xffa39888 };
-const juce::Colour kBrass { 0xffe0a15a };
-const juce::Colour kLine { 0xff3a342c };
+const juce::Colour kInk { 0xff24304A };
+const juce::Colour kCard { 0xffFFF6D8 };
+const juce::Colour kCream { 0xff24304A };
+const juce::Colour kMuted { 0xff3E4C66 };
+const juce::Colour kBrass { 0xffF47B68 };
+const juce::Colour kLine { 0xff24304A };
 
 juce::Rectangle<int> columnBox (juce::Rectangle<int> area, int index, int count)
 {
@@ -30,7 +31,7 @@ public:
         setColour (juce::PopupMenu::textColourId, kCream);
         setColour (juce::PopupMenu::highlightedBackgroundColourId, kBrass);
         setColour (juce::PopupMenu::highlightedTextColourId, kInk);
-        setColour (juce::ComboBox::backgroundColourId, juce::Colour (0xff2a2622));
+        setColour (juce::ComboBox::backgroundColourId, kCard);
         setColour (juce::ComboBox::textColourId, kCream);
         setColour (juce::ComboBox::outlineColourId, kLine);
         setColour (juce::ComboBox::arrowColourId, kBrass);
@@ -44,42 +45,19 @@ public:
     {
         auto bounds = juce::Rectangle<float> ((float) x, (float) y, (float) width, (float) height).reduced (2.0f);
         auto caption = bounds.removeFromBottom (32.0f);
-        const float diameter = juce::jmin (bounds.getWidth(), bounds.getHeight());
-        auto dial = bounds.withSizeKeepingCentre (diameter, diameter);
         const float angle = startAngle + position * (endAngle - startAngle);
-        const auto centre = dial.getCentre();
-        const float radius = dial.getWidth() * 0.5f;
-        const float track = radius * 0.72f;
-        const float thickness = juce::jmax (3.0f, radius * 0.1f);
+        bbm::chassis::paintKnob (graphics, bounds, angle, startAngle, endAngle, kBrass);
 
-        juce::Path background;
-        background.addCentredArc (centre.x, centre.y, track, track, 0.0f, startAngle, endAngle, true);
-        graphics.setColour (juce::Colour (0xff3a332c));
-        graphics.strokePath (background, juce::PathStrokeType (thickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
-        if (position > 0.001f)
-        {
-            juce::Path value;
-            value.addCentredArc (centre.x, centre.y, track, track, 0.0f, startAngle, angle, true);
-            graphics.setColour (kBrass);
-            graphics.strokePath (value, juce::PathStrokeType (thickness, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        }
-
-        const float cap = radius * 0.5f;
-        graphics.setColour (juce::Colour (0xff2a241f));
-        graphics.fillEllipse (centre.x - cap, centre.y - cap, cap * 2.0f, cap * 2.0f);
-        graphics.setColour (juce::Colour (0xff4a4038));
-        graphics.drawEllipse (centre.x - cap, centre.y - cap, cap * 2.0f, cap * 2.0f, 1.2f);
-        const auto pointer = centre.getPointOnCircumference (cap * 0.72f, angle);
-        graphics.setColour (kBrass);
-        graphics.drawLine (centre.x, centre.y, pointer.x, pointer.y, 2.0f);
-
-        graphics.setColour (kMuted);
+        graphics.setColour (kInk);
         graphics.setFont (juce::FontOptions (11.0f));
         graphics.drawFittedText (slider.getName(), caption.removeFromTop (15.0f).toNearestInt(), juce::Justification::centred, 1);
-        graphics.setColour (kCream);
+        auto valueArea = caption.toNearestInt().reduced (6, 0);
+        graphics.setColour (bbm::theme::lemon());
+        graphics.fillRoundedRectangle (valueArea.toFloat(), 3.0f);
+        graphics.setColour (kInk);
+        graphics.drawRoundedRectangle (valueArea.toFloat(), 3.0f, 1.2f);
         graphics.setFont (juce::FontOptions (12.0f));
-        graphics.drawFittedText (slider.getTextFromValue (slider.getValue()), caption.toNearestInt(), juce::Justification::centred, 1);
+        graphics.drawFittedText (slider.getTextFromValue (slider.getValue()), valueArea, juce::Justification::centred, 1);
     }
 
     void drawButtonBackground (juce::Graphics& graphics, juce::Button& button, const juce::Colour&,
@@ -87,10 +65,10 @@ public:
     {
         auto bounds = button.getLocalBounds().toFloat().reduced (1.0f);
         const bool on = button.getToggleState() || down;
-        graphics.setColour (on ? kBrass : juce::Colour (0xff2a2622));
+        graphics.setColour (on ? kBrass : kCard);
         graphics.fillRoundedRectangle (bounds, 7.0f);
-        graphics.setColour (highlighted || on ? kBrass : kLine);
-        graphics.drawRoundedRectangle (bounds, 7.0f, 1.0f);
+        graphics.setColour (kInk);
+        graphics.drawRoundedRectangle (bounds, 7.0f, highlighted || on ? 2.2f : 1.6f);
     }
 
     void drawComboBox (juce::Graphics& graphics, int width, int height, bool, int, int, int, int, juce::ComboBox& box) override
@@ -99,20 +77,30 @@ public:
         graphics.setColour (box.findColour (juce::ComboBox::backgroundColourId));
         graphics.fillRoundedRectangle (bounds, 7.0f);
         graphics.setColour (kLine);
-        graphics.drawRoundedRectangle (bounds, 7.0f, 1.0f);
+        graphics.drawRoundedRectangle (bounds, 7.0f, 2.0f);
         juce::Path arrow;
         const float cx = (float) width - 16.0f;
         const float cy = (float) height * 0.5f;
         arrow.addTriangle (cx - 4.0f, cy - 2.0f, cx + 4.0f, cy - 2.0f, cx, cy + 3.0f);
-        graphics.setColour (kBrass);
+        graphics.setColour (kInk);
         graphics.fillPath (arrow);
+    }
+
+    void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override
+    {
+        label.setBounds (12, 1, juce::jmax (40, box.getWidth() - 36), box.getHeight() - 2);
+        label.setFont (juce::FontOptions (15.0f));
+        label.setJustificationType (juce::Justification::centredLeft);
+        label.setMinimumHorizontalScale (0.85f);
+        label.setColour (juce::Label::textColourId, kInk);
+        label.setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
     }
 
     void drawPopupMenuBackground (juce::Graphics& graphics, int width, int height) override
     {
         graphics.fillAll (kCard);
         graphics.setColour (kLine);
-        graphics.drawRect (0, 0, width, height);
+        graphics.drawRect (0, 0, width, height, 2);
     }
 };
 
@@ -150,6 +138,10 @@ BoomBapLabAudioProcessorEditor::BoomBapLabAudioProcessorEditor (BoomBapLabAudioP
         presetBox.addItem (preset.name, index + 1);
     }
     presetBox.setTextWhenNothingSelected ("Preset");
+    presetBox.setJustificationType (juce::Justification::centredLeft);
+    presetBox.setColour (juce::ComboBox::textColourId, kInk);
+    presetBox.setColour (juce::ComboBox::backgroundColourId, kCard);
+    presetBox.setColour (juce::ComboBox::outlineColourId, kInk);
     presetBox.onChange = [this]
     {
         const int id = presetBox.getSelectedId();
@@ -157,6 +149,7 @@ BoomBapLabAudioProcessorEditor::BoomBapLabAudioProcessorEditor (BoomBapLabAudioP
             lab.setCurrentProgram (id - 1);
     };
     surface->addAndMakeVisible (presetBox);
+    surface->addAndMakeVisible (updateBadge);
     levelMatch.setClickingTogglesState (true);
     levelMatch.setTooltip ("Keep the lab as loud as the dry signal. Input and Output still change the level.");
     surface->addAndMakeVisible (levelMatch);
@@ -286,27 +279,17 @@ void BoomBapLabAudioProcessorEditor::paint (juce::Graphics& graphics)
 void BoomBapLabAudioProcessorEditor::paintDesign (juce::Graphics& graphics)
 {
     bbm::chassis::paintPlate (graphics, { 0, 0, kPanelWidth, kPanelHeight });
-    graphics.setColour (kBrass);
-    graphics.fillRect (0, 0, kPanelWidth, 3);
 
-    graphics.setColour (kCream);
-    graphics.setFont (juce::FontOptions (26.0f));
-    graphics.drawText ("Boom Bap Lab", 22, 14, 280, 32, juce::Justification::centredLeft);
-    graphics.setColour (kMuted);
-    graphics.setFont (juce::FontOptions (13.0f));
-    graphics.drawText ("Repair  ·  Sampler  ·  Texture  ·  Echo", 22, 44, 360, 18, juce::Justification::centredLeft);
+    graphics.setColour (kInk);
+    graphics.setFont (juce::FontOptions (24.0f).withStyle ("Bold"));
+    graphics.drawText ("Boom Bap Lab", 28, 22, 200, 28, juce::Justification::centredLeft);
 
     auto drawSection = [&graphics] (juce::Rectangle<int> area, const juce::String& title)
     {
-        graphics.setColour (kCard);
-        graphics.fillRoundedRectangle (area.toFloat(), 10.0f);
-        graphics.setColour (kLine);
-        graphics.drawRoundedRectangle (area.toFloat().reduced (0.5f), 10.0f, 1.0f);
-        graphics.setColour (kBrass);
-        graphics.fillRoundedRectangle ((float) area.getX() + 14.0f, (float) area.getY() + 14.0f, 18.0f, 3.0f, 1.5f);
-        graphics.setColour (kCream);
+        bbm::chassis::paintCard (graphics, area, kBrass);
+        graphics.setColour (kInk);
         graphics.setFont (juce::FontOptions (14.0f));
-        graphics.drawText (title, area.getX() + 40, area.getY() + 6, area.getWidth() - 52, 20, juce::Justification::centredLeft);
+        graphics.drawText (title, area.getX() + 56, area.getY() + 8, area.getWidth() - 68, 20, juce::Justification::centredLeft);
     };
 
     auto bounds = juce::Rectangle<int> (0, 0, kPanelWidth, kPanelHeight).reduced (16);
@@ -353,17 +336,21 @@ void BoomBapLabAudioProcessorEditor::resized()
 
 void BoomBapLabAudioProcessorEditor::layoutDesign()
 {
-    auto header = juce::Rectangle<int> (0, 0, kPanelWidth, kPanelHeight).reduced (16).removeFromTop (64);
-    levelMatch.setBounds (header.removeFromLeft (140).reduced (0, 16));
-    auto roles = header.removeFromRight (360);
-    busButton.setBounds (roles.removeFromRight (78).reduced (3, 16));
-    bassButton.setBounds (roles.removeFromRight (78).reduced (3, 16));
-    samplesButton.setBounds (roles.removeFromRight (96).reduced (3, 16));
-    drumsButton.setBounds (roles.removeFromRight (84).reduced (3, 16));
-    presetBox.setBounds (header.removeFromRight (300).reduced (8, 16));
+    auto header = juce::Rectangle<int> (0, 0, kPanelWidth, kPanelHeight).reduced (16).removeFromTop (108);
+    auto titleRow = header.removeFromTop (48);
+    titleRow.removeFromLeft (210);
+    updateBadge.setBounds (titleRow.removeFromLeft (176).reduced (6, 8));
+    levelMatch.setBounds (titleRow.removeFromLeft (140).reduced (6, 8));
+    auto roles = titleRow.removeFromRight (360);
+    busButton.setBounds (roles.removeFromRight (78).reduced (3, 8));
+    bassButton.setBounds (roles.removeFromRight (78).reduced (3, 8));
+    samplesButton.setBounds (roles.removeFromRight (96).reduced (3, 8));
+    drumsButton.setBounds (roles.removeFromRight (84).reduced (3, 8));
+    presetBox.setBounds (header.reduced (2, 4));
+    presetBox.toFront (false);
 
     auto body = juce::Rectangle<int> (0, 0, kPanelWidth, kPanelHeight).reduced (16);
-    body.removeFromTop (80);
+    body.removeFromTop (124);
     auto top = body.removeFromTop (430);
     auto actions = body.removeFromTop (46);
 

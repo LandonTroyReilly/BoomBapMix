@@ -1,21 +1,19 @@
 #pragma once
 
 #include "PluginProcessor.h"
+#include "Shared/UI/HostViewRecovery.h"
+#include "Shared/UI/UpdateBadge.h"
+#include "UI/LookAndFeel.h"
 
 #include <memory>
 #include <vector>
 
-class SaturatorLookAndFeel : public juce::LookAndFeel_V4
+class SaturatorLookAndFeel : public BoomLookAndFeel
 {
 public:
-    SaturatorLookAndFeel();
-
-    void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height, float sliderPosProportional,
-                           float rotaryStartAngle, float rotaryEndAngle, juce::Slider&) override;
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour& backgroundColour,
                                bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
     void drawButtonText (juce::Graphics&, juce::TextButton&, bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
-    juce::Label* createSliderTextBox (juce::Slider&) override;
 };
 
 class SoundSaturatorAudioProcessorEditor : public juce::AudioProcessorEditor,
@@ -81,6 +79,7 @@ private:
     juce::String routeText (int stage) const;
 
     SaturatorLookAndFeel lookAndFeel;
+    boombap::UpdateBadge updateBadge;
     juce::TooltipWindow tooltipWindow;
 
     SoundSaturatorAudioProcessor& processor;
@@ -126,6 +125,7 @@ private:
 
     std::vector<std::unique_ptr<SliderAttachment>> sliderAttachments;
     std::vector<std::unique_ptr<ButtonAttachment>> buttonAttachments;
+    bbm::HostViewRecovery hostViewRecovery { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SoundSaturatorAudioProcessorEditor)
 };

@@ -19,7 +19,7 @@ function(boom_add_plugin)
     target_sources(${ARG_TARGET} PRIVATE
         ${ARG_SOURCES}
         Source/${ARG_FOLDER}/PluginEditor.cpp
-        Source/UI/LookAndFeel.cpp)
+        ${BOOM_SHARED_UI})
 
     target_include_directories(${ARG_TARGET} PRIVATE Source/${ARG_FOLDER} Source "${CMAKE_SOURCE_DIR}/Source")
 
@@ -72,10 +72,20 @@ boom_add_plugin(
     SYNTH FALSE MIDI_IN FALSE MIDI_OUT FALSE CATEGORY Fx FOLDER Magnetismus TEST MagnetismusTests.cpp
     SOURCES Source/Magnetismus/PluginProcessor.cpp)
 boom_add_plugin(
-    TARGET BoomBapBassline PRODUCT "Boom Bap Bassline" BUNDLE com.boombapstudio.bassline CODE BbBl
-    SYNTH TRUE MIDI_IN TRUE MIDI_OUT TRUE CATEGORY Instrument FOLDER Bassline TEST BasslineTests.cpp
-    SOURCES Source/Bassline/PluginProcessor.cpp)
-boom_add_plugin(
-    TARGET BoomBapSampleSynth PRODUCT "Boom Bap Sample Synth" BUNDLE com.boombapstudio.sampletosynth CODE BbSy
-    SYNTH TRUE MIDI_IN TRUE MIDI_OUT FALSE CATEGORY Instrument FOLDER SampleSynth TEST SampleSynthTests.cpp
-    SOURCES Source/SampleSynth/PluginProcessor.cpp)
+    TARGET Transformer PRODUCT "Transformer" BUNDLE com.boombapstudio.transformer CODE Trn1
+    SYNTH FALSE MIDI_IN FALSE MIDI_OUT FALSE CATEGORY Fx FOLDER Transformer TEST DspTests.cpp
+    SOURCES Source/Transformer/PluginProcessor.cpp)
+
+juce_add_console_app(UpdateTests PRODUCT_NAME "UpdateTests")
+target_sources(UpdateTests PRIVATE
+    Tests/Update/UpdateTests.cpp
+    Source/Shared/Updates/ReleaseCheck.cpp)
+target_include_directories(UpdateTests PRIVATE "${CMAKE_SOURCE_DIR}/Source")
+target_compile_definitions(UpdateTests PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(UpdateTests PRIVATE
+    juce::juce_core
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)

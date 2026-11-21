@@ -1,6 +1,8 @@
 #pragma once
 
 #include "BoomBapProcessor.h"
+#include "Shared/UI/HostViewRecovery.h"
+#include "Shared/UI/UpdateBadge.h"
 
 namespace boombap
 {
@@ -26,8 +28,9 @@ private:
     std::unique_ptr<juce::LookAndFeel> lookAndFeel;
 
     juce::Label title;
+    ::boombap::UpdateBadge updateBadge;
     juce::Label presetCaption;
-    juce::Slider presetKnob;
+    juce::ComboBox presetBox;
     juce::TextButton bypassButton { "Bypass" };
     juce::TextButton levelMatchButton { "LEVEL MATCH" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> levelMatchAttachment;
@@ -52,8 +55,12 @@ private:
 
     juce::Rectangle<int> meterArea;
     juce::Rectangle<int> blendArea;
+    juce::Rectangle<int> phraseArea;
+    juce::Rectangle<int> feelArea;
+    bool loopPanel = false;
     float peakShown = 0.f;
     bool updatingPreset = false;
+    bbm::HostViewRecovery hostViewRecovery { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BoomBapEditor)
 };

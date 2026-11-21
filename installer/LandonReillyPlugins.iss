@@ -1,19 +1,18 @@
-; All plugins are selected by default. Uncheck any you do not want.
-; They install into the shared VST3 folder.
+; Effects-only suite installer. Retired instrument bundles are removed by exact name.
 
 #define Build "..\build\windows-x64"
 
 [Setup]
 AppId={{7C4E9A21-5B18-4F6D-A3E2-9D0C6B1F4A87}
 AppName=Landon Reilly Plugins
-AppVersion=1.0.0
+AppVersion=1.1.0
 AppPublisher=Landon Reilly
-AppVerName=Landon Reilly Plugins 1.0.0
+AppVerName=Boom Bap Effects 1.1.0
 DefaultDirName={commoncf64}\VST3
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 OutputDir={#Build}\installer
-OutputBaseFilename=LandonReillyPlugins-Setup
+OutputBaseFilename=BoomBapEffects-1.1.0-Windows-x64
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=admin
@@ -27,26 +26,22 @@ Name: "full"; Description: "All plugins"; Flags: iscustom
 
 [Components]
 Name: "mix"; Description: "Boom Bap Mix"; Types: full
-Name: "scratch"; Description: "Boom Bap Scratch"; Types: full
 Name: "drumpunch"; Description: "Boom Bap Drum Punch"; Types: full
 Name: "spectrum"; Description: "Boom Bap Master Spectrum"; Types: full
 Name: "noise"; Description: "Boom Bap Noise"; Types: full
 Name: "magnetismus"; Description: "Magnetismus"; Types: full
-Name: "bassline"; Description: "Boom Bap Bassline"; Types: full
-Name: "samplesynth"; Description: "Boom Bap Sample Synth"; Types: full
+Name: "transformer"; Description: "Transformer"; Types: full
 Name: "boombap"; Description: "Boom Bap Plugin"; Types: full
 Name: "lab"; Description: "Boom Bap Lab"; Types: full
 Name: "saturator"; Description: "Sound Saturator"; Types: full
 
 [Files]
 Source: "{#Build}\BoomBapMix_artefacts\Release\VST3\Boom Bap Mix.vst3\*"; DestDir: "{app}\Boom Bap Mix.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: mix
-Source: "{#Build}\BoomBapScratch_artefacts\Release\VST3\Boom Bap Scratch.vst3\*"; DestDir: "{app}\Boom Bap Scratch.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: scratch
 Source: "{#Build}\BoomBapDrumPunch_artefacts\Release\VST3\Boom Bap Drum Punch.vst3\*"; DestDir: "{app}\Boom Bap Drum Punch.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: drumpunch
 Source: "{#Build}\BoomBapSpectrum_artefacts\Release\VST3\Boom Bap Master Spectrum.vst3\*"; DestDir: "{app}\Boom Bap Master Spectrum.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: spectrum
 Source: "{#Build}\BoomBapNoise_artefacts\Release\VST3\Boom Bap Noise.vst3\*"; DestDir: "{app}\Boom Bap Noise.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: noise
 Source: "{#Build}\BoomBapMagnetismus_artefacts\Release\VST3\Magnetismus.vst3\*"; DestDir: "{app}\Magnetismus.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: magnetismus
-Source: "{#Build}\BoomBapBassline_artefacts\Release\VST3\Boom Bap Bassline.vst3\*"; DestDir: "{app}\Boom Bap Bassline.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: bassline
-Source: "{#Build}\BoomBapSampleSynth_artefacts\Release\VST3\Boom Bap Sample Synth.vst3\*"; DestDir: "{app}\Boom Bap Sample Synth.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: samplesynth
+Source: "{#Build}\Transformer_artefacts\Release\VST3\Transformer.vst3\*"; DestDir: "{app}\Transformer.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: transformer
 Source: "{#Build}\BoomBapDrums_artefacts\Release\VST3\BoomBap Drums.vst3\*"; DestDir: "{app}\BoomBap Drums.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: boombap
 Source: "{#Build}\BoomBapSamples_artefacts\Release\VST3\BoomBap Samples.vst3\*"; DestDir: "{app}\BoomBap Samples.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: boombap
 Source: "{#Build}\BoomBapLowEnd_artefacts\Release\VST3\BoomBap Low End.vst3\*"; DestDir: "{app}\BoomBap Low End.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: boombap
@@ -55,3 +50,14 @@ Source: "{#Build}\BoomBapEcho_artefacts\Release\VST3\BoomBap Echo & Space.vst3\*
 Source: "{#Build}\BoomBapLoop_artefacts\Release\VST3\BoomBap Loop & Performance.vst3\*"; DestDir: "{app}\BoomBap Loop & Performance.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: boombap
 Source: "{#Build}\BoomBapLab_artefacts\Release\VST3\Boom Bap Lab.vst3\*"; DestDir: "{app}\Boom Bap Lab.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: lab
 Source: "{#Build}\SoundSaturator_artefacts\Release\VST3\Sound Saturator.vst3\*"; DestDir: "{app}\Sound Saturator.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: saturator
+
+[InstallDelete]
+Type: filesandordirs; Name: "{commoncf64}\VST3\Boom Bap Scratch.vst3"
+Type: filesandordirs; Name: "{commoncf64}\VST3\Boom Bap Bassline.vst3"
+Type: filesandordirs; Name: "{commoncf64}\VST3\Boom Bap Sample Synth.vst3"
+Type: filesandordirs; Name: "{commoncf64}\VST3\Boom Bap Harmonics.vst3"
+Type: filesandordirs; Name: "{commoncf64}\VST3\Boom Bap Master.vst3"
+Type: filesandordirs; Name: "{commoncf64}\VST3\Boom Bap Sample Match.vst3"
+Type: filesandordirs; Name: "{localappdata}\Programs\Common\VST3\Boom Bap Scratch.vst3"
+Type: filesandordirs; Name: "{localappdata}\Programs\Common\VST3\Boom Bap Bassline.vst3"
+Type: filesandordirs; Name: "{localappdata}\Programs\Common\VST3\Boom Bap Sample Synth.vst3"
