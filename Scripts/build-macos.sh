@@ -3,5 +3,5 @@
 set -eu
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cmake -S "$root" -B "$root/build/macos-arm64" -G Xcode -DCMAKE_OSX_ARCHITECTURES=arm64
-cmake --build "$root/build/macos-arm64" --config Release --parallel --target BoomBapMix_VST3 BoomBapDrumPunch_VST3 BoomBapSpectrum_VST3 BoomBapNoise_VST3 BoomBapMagnetismus_VST3 Transformer_VST3 BoomBapDrums_VST3 BoomBapSamples_VST3 BoomBapLowEnd_VST3 BoomBapLofi_VST3 BoomBapEcho_VST3 BoomBapLoop_VST3 SoundSaturator_VST3 BoomBapLab_VST3 BoomBapMixTests BoomBapDrumPunchTests BoomBapSpectrumTests BoomBapNoiseTests BoomBapMagnetismusTests TransformerTests UpdateTests RenderCheck SoundSaturatorTests BoomBapLabTests
+cmake --build "$root/build/macos-arm64" --config Release --parallel --target BoomBapMix_VST3 BoomBapSpectrum_VST3 BoomBapNoise_VST3 BoomBapMagnetismus_VST3 Transformer_VST3 BoomBapLowEnd_VST3 BoomBapLofi_VST3 BoomBapEcho_VST3 SoundSaturator_VST3 BoomBapMixTests BoomBapSpectrumTests BoomBapNoiseTests BoomBapMagnetismusTests TransformerTests UpdateTests RenderCheck SoundSaturatorTests
 "$root/Scripts/package-macos.sh"

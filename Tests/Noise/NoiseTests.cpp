@@ -78,7 +78,6 @@ int main()
             for (int i = 0; i < 256; ++i)
                 same = same && buffer.getSample (ch, i) == input.getSample (ch, i);
         expect (same, "all layers off is an exact copy");
-        expect (p.diskReads() == 0, "processBlock does not read the disk");
     }
 
     {
@@ -149,6 +148,69 @@ int main()
         const float at50 = boom::sineMag (mono.data(), (int) mono.size(), 50.f, 48000.f);
         const float at200 = boom::sineMag (mono.data(), (int) mono.size(), 200.f, 48000.f);
         expect (at50 > at200 * 4.f, "50 Hz hum is stronger at 50 Hz than at 200 Hz");
+    }
+
+    {
+        auto renderType = [] (float type, float level)
+        {
+            BoomBapNoiseAudioProcessor p;
+            setRaw (p, "nz.l1.type", type);
+            setRaw (p, "nz.l1.level", level);
+            setRaw (p, "nz.duck", 0.f);
+            p.prepareToPlay (48000.0, 256);
+            juce::AudioBuffer<float> buffer (2, 48000);
+            buffer.clear();
+            render (p, buffer, 256);
+            return buffer;
+        };
+        auto rmsOf = [] (const juce::AudioBuffer<float>& buffer)
+        {
+            double energy = 0.0;
+            for (int i = 4000; i < buffer.getNumSamples(); ++i)
+                energy += (double) buffer.getSample (0, i) * (double) buffer.getSample (0, i);
+            return (float) std::sqrt (energy / (double) (buffer.getNumSamples() - 4000));
+        };
+        auto highOverLow = [] (const juce::AudioBuffer<float>& buffer)
+        {
+            double lowE = 0.0;
+            double highE = 0.0;
+            float low = 0.f;
+            for (int i = 4000; i < buffer.getNumSamples(); ++i)
+            {
+                const float x = buffer.getSample (0, i);
+                low += 0.02f * (x - low);
+                lowE += (double) low * (double) low;
+                const float high = x - low;
+                highE += (double) high * (double) high;
+            }
+            return (float) (highE / std::max (1.0e-12, lowE));
+        };
+        const auto rain = renderType (7.f, -12.f);
+        const auto storm = renderType (11.f, -12.f);
+        const auto rainAgain = renderType (7.f, -12.f);
+        bool rainSame = true;
+        bool finite = true;
+        bool wide = false;
+        for (int i = 0; i < rain.getNumSamples(); ++i)
+        {
+            rainSame = rainSame && rain.getSample (0, i) == rainAgain.getSample (0, i);
+            finite = finite && std::isfinite (rain.getSample (0, i)) && std::isfinite (storm.getSample (0, i));
+            wide = wide || std::abs (rain.getSample (0, i) - rain.getSample (1, i)) > 0.0001f;
+        }
+        expect (rmsOf (rain) > 0.01f, "rain is a continuous bed, not sparse ticks");
+        expect (highOverLow (rain) > 1.5f, "rain sits in the top, not the rumble");
+        expect (rmsOf (storm) > rmsOf (rain), "storm is heavier than rain");
+        expect (rainSame && finite && wide, "rain repeats from the seed and moves in stereo");
+
+        BoomBapNoiseAudioProcessor presets;
+        expect (presets.getNumPrograms() >= 24, "the noise bank has the extra combinations");
+        expect (presets.getProgramName (0) == "Clean Wax", "clean preset stays first");
+        bool foundRain = false;
+        for (int i = 0; i < presets.getNumPrograms(); ++i)
+            foundRain = foundRain || presets.getProgramName (i) == "Rain Outside";
+        expect (foundRain, "Rain Outside is still in the bank");
+        presets.setCurrentProgram (0);
+        expect (presets.apvts.getRawParameterValue ("nz.l1.type")->load() < 0.5f, "Clean Wax leaves the layers off");
     }
 
     if (failures == 0)

@@ -5,7 +5,6 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <cstdint>
-#include <vector>
 
 class BoomBapNoiseAudioProcessor : public juce::AudioProcessor
 {
@@ -29,7 +28,7 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
-    int getNumPrograms() override { return 8; }
+    int getNumPrograms() override;
     int getCurrentProgram() override { return program; }
     void setCurrentProgram (int index) override;
     const juce::String getProgramName (int index) override;
@@ -37,9 +36,6 @@ public:
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
-
-    bool loadLoop (const juce::File& file);
-    int diskReads() const noexcept { return reads.load(); }
 
     juce::UndoManager undo;
     juce::AudioProcessorValueTreeState apvts;
@@ -51,22 +47,25 @@ private:
         float pink = 0.f;
         float brown = 0.f;
         float radio = 0.f;
-        float rain = 0.f;
         float phase = 0.f;
+        float lpL = 0.f, lpR = 0.f, hpL = 0.f, hpR = 0.f;
+        float envL = 0.f, envR = 0.f;
+        float pingL = 2000.f, pingR = 2000.f;
+        float phaseL = 0.f, phaseR = 0.f;
+        float crackle = 0.f, pop = 0.f, popLp = 0.f;
+        float flutter = 0.f;
+        float brownR = 0.f;
     };
 
     void reseed();
-    float layerSample (int index, int type, float mainsHz);
+    void layerSample (int index, int type, float mainsHz, float& left, float& right);
     void setRaw (const char* id, float raw);
 
     double sr = 48000.0;
     int program = 0;
     int appliedSeed = -1;
     float duckEnv = 0.f;
-    int loopPos = 0;
     Layer layers[layerCount];
-    std::vector<float> loop;
-    std::atomic<int> reads { 0 };
     boom::LevelMatch levelMatch;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BoomBapNoiseAudioProcessor)

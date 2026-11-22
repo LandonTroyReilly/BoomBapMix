@@ -10,6 +10,7 @@ SoundSaturatorAudioProcessor::SoundSaturatorAudioProcessor()
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "PARAMETERS", createParameterLayout())
 {
+    applyPreset (kDefaultFactoryPreset);
 }
 
 void SoundSaturatorAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)

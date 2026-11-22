@@ -303,8 +303,8 @@ private:
 
     float processSat (float x, bool even, ChannelState& state) noexcept
     {
-        const float bias = even ? 0.16f : 0.f;
-        constexpr float drive = 3.1f;
+        const float bias = even ? 0.07f : 0.f;
+        constexpr float drive = 1.55f;
         float y = std::tanh ((x + bias) * drive) / drive;
         if (even)
         {
@@ -317,8 +317,8 @@ private:
 
     float processGe (float x, ChannelState& state) noexcept
     {
-        const float shaped = x >= 0.f ? std::tanh (1.2f * x)
-                                      : std::tanh (3.1f * x) * (1.2f / 3.1f);
+        const float shaped = x >= 0.f ? std::tanh (0.85f * x)
+                                      : std::tanh (1.55f * x) * (0.85f / 1.55f);
         const float low = 1.f - std::exp (-2.f * kPi * 6800.f / fs);
         state.geLp += low * (shaped - state.geLp);
         return std::isfinite (state.geLp) ? state.geLp : 0.f;

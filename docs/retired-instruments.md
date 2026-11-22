@@ -7,6 +7,8 @@ Boom Bap Scratch, Boom Bap Bassline, and Boom Bap Sample Synth are removed from 
 | Boom Bap Scratch | BbSc | `Boom Bap Scratch.vst3` |
 | Boom Bap Bassline | BbBl | `Boom Bap Bassline.vst3` |
 | Boom Bap Sample Synth | BbSy | `Boom Bap Sample Synth.vst3` |
+| BoomBap Drums | BbDr | `BoomBap Drums.vst3` |
+| BoomBap Drum Punch | BbDp | `BoomBap Drum Punch.vst3` |
 
 `Scripts/Uninstall-BoomBap-Effects.command` deletes those three bundles from the user VST3 folder and `/Library/Audio/Plug-Ins/VST3`. The macOS package preinstall and the Windows installer delete the same names, plus the older effect names this suite already replaced:
 

@@ -512,15 +512,30 @@ int main()
 
     {
         TransformerAudioProcessor processor;
+        auto findPreset = [&processor] (const juce::String& name)
+        {
+            for (int i = 0; i < processor.getNumPrograms(); ++i)
+                if (processor.getProgramName (i) == name)
+                    return i;
+            return -1;
+        };
         expect (processor.getProgramName (0) == "Clean Route", "clean preset name");
-        processor.setCurrentProgram (2);
-        expect (processor.getProgramName (processor.getCurrentProgram()) == "Odd Drum Edge", "preset name follows the index");
-        expect (processor.apvts.getRawParameterValue ("xfm.a.sat.enabled")->load() >= 0.5f, "Odd Drum Edge enables Sat");
-        expect (processor.apvts.getRawParameterValue ("xfm.a.sat.even")->load() < 0.5f, "Odd Drum Edge leaves Even off");
-        processor.setCurrentProgram (6);
+        expect (processor.getNumPrograms() >= 16, "the bank covers the stage combinations");
+        const int sat = findPreset ("Sat");
+        processor.setCurrentProgram (sat);
+        expect (processor.getCurrentProgram() == sat, "preset name follows the index");
+        expect (processor.apvts.getRawParameterValue ("xfm.a.sat.enabled")->load() >= 0.5f, "Sat enables Sat");
+        expect (processor.apvts.getRawParameterValue ("xfm.a.sat.even")->load() < 0.5f, "Sat leaves Even off");
+        expect (processor.apvts.getRawParameterValue ("xfm.a.tx.drive")->load() < 0.12f, "Sat does not drive the transformer hard");
+        const int air = findPreset ("Class A Air");
+        processor.setCurrentProgram (air);
         expect (processor.apvts.getRawParameterValue ("xfm.a.blend")->load() < 0.01f, "Class A Air keeps the harmonic blend dry");
         expect (processor.apvts.getRawParameterValue ("xfm.a.classA.enabled")->load() >= 0.5f, "Class A Air enables Class A");
-        expect (processor.getProgramDetail (7).contains ("Creative"), "serial preset is labelled creative");
+        const int full = findPreset ("Full Gentle");
+        processor.setCurrentProgram (full);
+        expect (processor.apvts.getRawParameterValue ("xfm.a.tx.drive")->load() <= 0.05f, "the full preset stays at a low drive");
+        expect (processor.apvts.getRawParameterValue ("xfm.a.sat.even")->load() >= 0.5f, "the full preset includes Even");
+        expect (processor.apvts.getRawParameterValue ("xfm.a.ge.enabled")->load() >= 0.5f, "the full preset includes Ge");
     }
 
     {

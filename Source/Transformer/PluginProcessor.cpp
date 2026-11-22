@@ -3,26 +3,101 @@
 
 namespace
 {
-const char* presetNames[] = {
-    "Clean Route",
-    "30 Hz Weight",
-    "Odd Drum Edge",
-    "Even Body",
-    "Ge Soft Top",
-    "Mid Iron / Wide Grit",
-    "Class A Air",
-    "Serial Colour"
+struct FactoryPreset
+{
+    const char* name;
+    const char* detail;
+    bool txA = false;
+    bool txB = false;
+    float driveA = 0.0f;
+    float driveB = 0.0f;
+    float gainA = 0.0f;
+    float gainB = 0.0f;
+    bool satA = false;
+    bool satB = false;
+    bool evenA = false;
+    bool evenB = false;
+    bool geA = false;
+    bool geB = false;
+    float trimA = 0.0f;
+    float trimB = 0.0f;
+    float blendA = 1.0f;
+    float blendB = 1.0f;
+    bool classA = false;
+    bool hf = false;
+    bool midSide = false;
+    bool link = true;
 };
 
-const char* presetDetails[] = {
-    "Manufacturer-guided. Every colour stage is off. Direct quality, unity gain.",
-    "Manufacturer-guided. TX on, drive low so the 30 Hz bump stays up. Later stages off.",
-    "Manufacturer-guided. Passive Sat only. Even is off, so the bend is mostly odd.",
-    "Manufacturer-guided. Sat with Even. The even harmonics sit on the odd ones.",
-    "Manufacturer-guided. Germanium on, gain kept modest, top softened by the stage.",
-    "Manufacturer-guided. Mid/Side. TX on the mid, Sat and Ge on the side.",
-    "Manufacturer-guided. Harmonic blend dry. Class A and HF still colour the output.",
-    "Creative approximation. TX, Sat, Ge and Class A in series with some trim back."
+FactoryPreset both (const char* name, const char* detail, bool tx, float drive, float gain,
+                    bool sat, bool even, bool ge, float blend, bool classA, bool hf, float trim = 0.0f)
+{
+    FactoryPreset preset;
+    preset.name = name;
+    preset.detail = detail;
+    preset.txA = preset.txB = tx;
+    preset.driveA = preset.driveB = drive;
+    preset.gainA = preset.gainB = gain;
+    preset.satA = preset.satB = sat;
+    preset.evenA = preset.evenB = even;
+    preset.geA = preset.geB = ge;
+    preset.trimA = preset.trimB = trim;
+    preset.blendA = preset.blendB = blend;
+    preset.classA = classA;
+    preset.hf = hf;
+    return preset;
+}
+
+const FactoryPreset presets[] = {
+    both ("Clean Route", "Every colour stage is off. This is the open-plugin default.",
+          false, 0.0f, 0.0f, false, false, false, 1.0f, false, false),
+    both ("TX", "Transformer only, drive at 6 percent so the 30 Hz weight stays soft.",
+          true, 0.06f, 0.0f, false, false, false, 1.0f, false, false),
+    both ("Sat", "Sat only, odd bend, blended at 65 percent.",
+          false, 0.0f, 0.0f, true, false, false, 0.65f, false, false),
+    both ("Sat Even", "Sat with Even. The even harmonics sit lightly on the odd ones.",
+          false, 0.0f, 0.0f, true, true, false, 0.65f, false, false),
+    both ("Ge", "Germanium only. One decibel of gain, top softened, blend 70 percent.",
+          false, 0.0f, 1.0f, false, false, true, 0.70f, false, false),
+    both ("Sat + Ge", "Sat into Germanium. No Even, no extra drive.",
+          false, 0.0f, 1.0f, true, false, true, 0.60f, false, false),
+    both ("Sat Even + Ge", "Sat, Even and Germanium together, still at a low level.",
+          false, 0.0f, 1.0f, true, true, true, 0.60f, false, false),
+    both ("TX + Sat", "Soft transformer into odd Sat.",
+          true, 0.05f, 0.0f, true, false, false, 0.60f, false, false),
+    both ("TX + Sat Even", "Soft transformer into Sat with Even.",
+          true, 0.05f, 0.0f, true, true, false, 0.60f, false, false),
+    both ("TX + Ge", "Soft transformer into Germanium.",
+          true, 0.05f, 1.0f, false, false, true, 0.60f, false, false),
+    both ("TX + Sat + Ge", "Transformer, odd Sat and Germanium. Drive stays at 5 percent.",
+          true, 0.05f, 1.0f, true, false, true, 0.55f, false, false),
+    both ("TX + Sat Even + Ge", "Transformer, Sat, Even and Germanium, blended back with the dry signal.",
+          true, 0.05f, 1.0f, true, true, true, 0.55f, false, false),
+    both ("Class A", "Class A only. The earlier stages stay out.",
+          false, 0.0f, 0.0f, false, false, false, 1.0f, true, false),
+    both ("Class A Air", "Class A with the HF lift. Harmonic blend stays dry.",
+          false, 0.0f, 0.0f, false, false, false, 0.0f, true, true),
+    both ("Sat + Class A", "Odd Sat, then Class A. Blend 55 percent.",
+          false, 0.0f, 0.0f, true, false, false, 0.55f, true, false),
+    both ("Even + Air", "Sat with Even, then Class A and HF.",
+          false, 0.0f, 0.0f, true, true, false, 0.55f, true, true),
+    both ("Full Gentle", "Every stage on. Drive 5 percent, one decibel of gain, a decibel of trim back.",
+          true, 0.05f, 1.0f, true, true, true, 0.45f, true, true, -1.0f),
+    []
+    {
+        FactoryPreset preset = both ("Mid TX / Side Colour",
+                                     "Mid keeps a soft transformer. The side gets Sat and Germanium.",
+                                     true, 0.05f, 0.0f, false, false, false, 1.0f, false, false);
+        preset.txB = false;
+        preset.driveB = 0.0f;
+        preset.gainB = 1.0f;
+        preset.satB = true;
+        preset.geB = true;
+        preset.blendB = 0.6f;
+        preset.midSide = true;
+        preset.link = false;
+        return preset;
+    }()
 };
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
@@ -242,21 +317,21 @@ void TransformerAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
 
 int TransformerAudioProcessor::getNumPrograms()
 {
-    return (int) (sizeof (presetNames) / sizeof (presetNames[0]));
+    return (int) (sizeof (presets) / sizeof (presets[0]));
 }
 
 const juce::String TransformerAudioProcessor::getProgramName (int index)
 {
     if (index < 0 || index >= getNumPrograms())
         return {};
-    return presetNames[index];
+    return presets[index].name;
 }
 
 const juce::String TransformerAudioProcessor::getProgramDetail (int index) const
 {
-    if (index < 0 || index >= (int) (sizeof (presetDetails) / sizeof (presetDetails[0])))
+    if (index < 0 || index >= (int) (sizeof (presets) / sizeof (presets[0])))
         return {};
-    return presetDetails[index];
+    return presets[index].detail;
 }
 
 void TransformerAudioProcessor::setRaw (const juce::String& parameterId, float rawValue)
@@ -294,22 +369,10 @@ void TransformerAudioProcessor::setCurrentProgram (int index)
         return;
 
     program = index;
-    const bool midSide = index == 5;
-    const bool satA = index == 2 || index == 3 || index == 7;
-    const bool satB = index == 2 || index == 3 || index == 5 || index == 7;
-    const bool even = index == 3;
-    const bool geA = index == 4 || index == 7;
-    const bool geB = index == 4 || index == 5 || index == 7;
-    const bool classA = index == 6 || index == 7;
-    const float drive = index == 1 ? 0.08f : (index == 7 ? 0.35f : 0.2f);
-    const float gainA = index == 4 ? 4.0f : (index == 7 ? 3.0f : 0.0f);
-    const float gainB = index == 4 ? 4.0f : (index == 5 ? 3.0f : (index == 7 ? 3.0f : 0.0f));
-    const float trim = index == 7 ? -6.0f : 0.0f;
-    const float blendA = index == 6 ? 0.0f : (index == 3 ? 0.8f : (index == 4 ? 0.75f : (index == 7 ? 0.85f : 1.0f)));
-    const float blendB = index == 6 ? 0.0f : (index == 5 ? 0.8f : blendA);
+    const FactoryPreset& preset = presets[index];
 
-    setRaw ("xfm.ms.enabled", midSide ? 1.0f : 0.0f);
-    setRaw ("xfm.link.enabled", midSide ? 0.0f : 1.0f);
+    setRaw ("xfm.ms.enabled", preset.midSide ? 1.0f : 0.0f);
+    setRaw ("xfm.link.enabled", preset.link ? 1.0f : 0.0f);
     setRaw ("xfm.stepped", 0.0f);
     setRaw ("xfm.inputDb", 0.0f);
     setRaw ("xfm.outputDb", 0.0f);
@@ -318,26 +381,26 @@ void TransformerAudioProcessor::setCurrentProgram (int index)
 
     setRaw ("xfm.a.enabled", 1.0f);
     setRaw ("xfm.b.enabled", 1.0f);
-    setRaw ("xfm.a.tx.enabled", (index == 1 || index == 5 || index == 7) ? 1.0f : 0.0f);
-    setRaw ("xfm.b.tx.enabled", (index == 1 || index == 7) ? 1.0f : 0.0f);
-    setRaw ("xfm.a.tx.drive", drive);
-    setRaw ("xfm.b.tx.drive", drive);
-    setRaw ("xfm.a.gainDb", gainA);
-    setRaw ("xfm.b.gainDb", gainB);
-    setRaw ("xfm.a.sat.enabled", satA ? 1.0f : 0.0f);
-    setRaw ("xfm.b.sat.enabled", satB ? 1.0f : 0.0f);
-    setRaw ("xfm.a.sat.even", even ? 1.0f : 0.0f);
-    setRaw ("xfm.b.sat.even", even ? 1.0f : 0.0f);
-    setRaw ("xfm.a.ge.enabled", geA ? 1.0f : 0.0f);
-    setRaw ("xfm.b.ge.enabled", geB ? 1.0f : 0.0f);
-    setRaw ("xfm.a.trimDb", trim);
-    setRaw ("xfm.b.trimDb", trim);
-    setRaw ("xfm.a.blend", blendA);
-    setRaw ("xfm.b.blend", blendB);
-    setRaw ("xfm.a.classA.enabled", classA ? 1.0f : 0.0f);
-    setRaw ("xfm.b.classA.enabled", classA ? 1.0f : 0.0f);
-    setRaw ("xfm.a.classA.hf", index == 6 || index == 7 ? 1.0f : 0.0f);
-    setRaw ("xfm.b.classA.hf", index == 6 || index == 7 ? 1.0f : 0.0f);
+    setRaw ("xfm.a.tx.enabled", preset.txA ? 1.0f : 0.0f);
+    setRaw ("xfm.b.tx.enabled", preset.txB ? 1.0f : 0.0f);
+    setRaw ("xfm.a.tx.drive", preset.driveA);
+    setRaw ("xfm.b.tx.drive", preset.driveB);
+    setRaw ("xfm.a.gainDb", preset.gainA);
+    setRaw ("xfm.b.gainDb", preset.gainB);
+    setRaw ("xfm.a.sat.enabled", preset.satA ? 1.0f : 0.0f);
+    setRaw ("xfm.b.sat.enabled", preset.satB ? 1.0f : 0.0f);
+    setRaw ("xfm.a.sat.even", preset.evenA ? 1.0f : 0.0f);
+    setRaw ("xfm.b.sat.even", preset.evenB ? 1.0f : 0.0f);
+    setRaw ("xfm.a.ge.enabled", preset.geA ? 1.0f : 0.0f);
+    setRaw ("xfm.b.ge.enabled", preset.geB ? 1.0f : 0.0f);
+    setRaw ("xfm.a.trimDb", preset.trimA);
+    setRaw ("xfm.b.trimDb", preset.trimB);
+    setRaw ("xfm.a.blend", preset.blendA);
+    setRaw ("xfm.b.blend", preset.blendB);
+    setRaw ("xfm.a.classA.enabled", preset.classA ? 1.0f : 0.0f);
+    setRaw ("xfm.b.classA.enabled", preset.classA ? 1.0f : 0.0f);
+    setRaw ("xfm.a.classA.hf", preset.hf ? 1.0f : 0.0f);
+    setRaw ("xfm.b.classA.hf", preset.hf ? 1.0f : 0.0f);
 }
 
 void TransformerAudioProcessor::getStateInformation (juce::MemoryBlock& destData)

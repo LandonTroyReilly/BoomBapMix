@@ -131,17 +131,31 @@ public:
         paintMeter (inMeter, processor.inPeak.load(), "IN");
         paintMeter (outMeter, processor.outPeak.load(), "OUT");
 
+        auto curveBox = mascot.withTrimmedBottom (14);
+        const float x0 = (float) curveBox.getX();
+        const float y0 = (float) curveBox.getBottom();
+        const float x1 = (float) curveBox.getCentreX();
+        const float y1 = (float) curveBox.getY();
+        const float x2 = (float) curveBox.getRight();
+        const float y2 = (float) curveBox.getCentreY();
+        const float x3 = (float) curveBox.getRight();
+        const float y3 = (float) curveBox.getBottom();
         g.setColour (bbm::theme::turquoise().withAlpha (0.9f));
         juce::Path iron;
-        iron.startNewSubPath ((float) mascot.getX(), (float) mascot.getBottom());
-        iron.cubicTo ((float) mascot.getCentreX(), (float) mascot.getY(),
-                      (float) mascot.getRight(), (float) mascot.getCentreY(),
-                      (float) mascot.getRight(), (float) mascot.getBottom());
+        iron.startNewSubPath (x0, y0);
+        iron.cubicTo (x1, y1, x2, y2, x3, y3);
         g.strokePath (iron, juce::PathStrokeType (3.f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+        const float travel = 0.18f + 0.64f * bendShown;
+        const float u = 1.f - travel;
+        const float bx = u * u * u * x0 + 3.f * u * u * travel * x1 + 3.f * u * travel * travel * x2 + travel * travel * travel * x3;
+        const float by = u * u * u * y0 + 3.f * u * u * travel * y1 + 3.f * u * travel * travel * y2 + travel * travel * travel * y3;
         g.setColour (bbm::theme::coral());
-        g.fillEllipse ((float) mascot.getCentreX() - 7.f, (float) mascot.getCentreY() - 4.f, 14.f, 14.f);
+        g.fillEllipse (bx - 6.f, by - 6.f, 12.f, 12.f);
         g.setColour (bbm::theme::ink());
-        g.drawEllipse ((float) mascot.getCentreX() - 7.f, (float) mascot.getCentreY() - 4.f, 14.f, 14.f, 1.4f);
+        g.drawEllipse (bx - 6.f, by - 6.f, 12.f, 12.f, 1.4f);
+        g.setFont (juce::Font (juce::FontOptions (10.f)));
+        g.drawText ("BEND", mascot.withTop (curveBox.getBottom()), juce::Justification::centred);
     }
 
     void resized() override
@@ -321,6 +335,8 @@ private:
             applyStepping();
         }
         ms.setButtonText (midSide ? "M/S" : "L/R");
+        const float target = juce::jlimit (0.f, 1.f, processor.outPeak.load());
+        bendShown += 0.35f * (target - bendShown);
         repaint();
     }
 
@@ -339,6 +355,7 @@ private:
     juce::Rectangle<int> pathArea, inMeter, outMeter, mascot;
     bool showExtras = false;
     bool steppedKnobs = false;
+    float bendShown = 0.f;
     bbm::HostViewRecovery hostViewRecovery { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TransformerAudioProcessorEditor)

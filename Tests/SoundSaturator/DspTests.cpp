@@ -601,6 +601,12 @@ void testFactoryPresets()
 {
     EXPECT (kFactoryPresetCount >= 60);
     EXPECT (std::strcmp (kFactoryPresets[0].name, "Init") == 0);
+    EXPECT (std::strcmp (kFactoryPresets[kDefaultFactoryPreset].name, "Boom Bap Glue") == 0);
+    SoundSaturatorAudioProcessor opened;
+    EXPECT (opened.getCurrentProgram() == kDefaultFactoryPreset);
+    EXPECT (std::abs (rawOf (opened, ids::tapeDrive) - 2.0f) <= 0.02f);
+    EXPECT (std::abs (rawOf (opened, ids::tapeBody) - 0.5f) <= 0.02f);
+    EXPECT (std::abs (rawOf (opened, ids::finalOutput) + 1.5f) <= 0.02f);
 
     for (int i = 0; i < kFactoryPresetCount; ++i)
     {
@@ -723,6 +729,7 @@ void testFactoryPresets()
         plain.setSample (1, i, sample);
     }
     SoundSaturatorAudioProcessor untouched;
+    untouched.setCurrentProgram (0);
     untouched.prepareToPlay (48000.0, 256);
     processAll (untouched, plain);
     processAll (driven, tone);
@@ -878,6 +885,7 @@ void testUiZoom()
 void testProcessorLatency()
 {
     SoundSaturatorAudioProcessor processor;
+    processor.setCurrentProgram (0);
     processor.prepareToPlay (48000.0, 128);
     const auto info = processor.getOversamplingLatencies();
     std::printf ("Oversampling latency  2x=%d 4x=%d 8x=%d shared=%d reported=%d\n",
@@ -916,6 +924,7 @@ void testProcessorLatency()
 void testNeutralAndMix()
 {
     SoundSaturatorAudioProcessor neutral;
+    neutral.setCurrentProgram (0);
     neutral.prepareToPlay (48000.0, 256);
     const int delay = neutral.getLatencySamples();
     const int length = delay + 64;
@@ -938,6 +947,7 @@ void testNeutralAndMix()
     }
 
     SoundSaturatorAudioProcessor mixed;
+    mixed.setCurrentProgram (0);
     setParam (mixed, ids::fluxBypass, 0.0f);
     setParam (mixed, ids::fluxIntensity, 1.0f);
     setParam (mixed, ids::magneticDrive, 12.0f);
@@ -971,6 +981,7 @@ void testNeutralAndMix()
 void testRobustness()
 {
     SoundSaturatorAudioProcessor silent;
+    silent.setCurrentProgram (0);
     silent.prepareToPlay (48000.0, 128);
     juce::AudioBuffer<float> zeros (2, 2048);
     zeros.clear();
@@ -1016,6 +1027,7 @@ void testRobustness()
     EXPECT (anyEnergy);
 
     SoundSaturatorAudioProcessor chunked;
+    chunked.setCurrentProgram (0);
     chunked.prepareToPlay (48000.0, 128);
     const int delay = chunked.getLatencySamples();
     juce::AudioBuffer<float> big (2, std::max (3000, delay + 16));

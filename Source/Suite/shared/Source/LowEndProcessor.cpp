@@ -25,20 +25,65 @@ juce::AudioProcessorValueTreeState::ParameterLayout lowEndLayout()
 
 std::vector<FactoryPreset> lowEndPresets()
 {
-    auto add = [] (const char* name, std::initializer_list<std::pair<const char*, float>> values)
+    // Cutoff is the low-pass on the bass band. Sample is the original, left in beside it.
+    // Harmonics stay low: a little so a small speaker can hear the note, not enough to fuzz it.
+    auto low = [] (const char* name, float cutoffHz, float bassAmt, float sampleAmt,
+                   float harm, float duckAmt, float releaseMs, float outDb)
     {
-        return preset (name, values);
+        return preset (name, {
+            { "input", 0.f }, { "cutoff", cutoffHz }, { "bass", bassAmt }, { "sample", sampleAmt },
+            { "harmonics", harm }, { "duck", duckAmt }, { "release", releaseMs },
+            { "mix", 1.f }, { "output", outDb },
+        });
     };
 
     return {
-        add ("Filtered Bass", { { "cutoff", 120.f }, { "bass", 1.f }, { "sample", 0.f }, { "harmonics", 0.f }, { "duck", 0.f }, { "release", 120.f }, { "output", 0.f } }),
-        add ("Sub From Sample", { { "cutoff", 70.f }, { "bass", 1.f }, { "sample", 0.08f }, { "harmonics", 0.12f }, { "duck", 0.f }, { "release", 150.f }, { "output", 0.f } }),
-        add ("Bass and Sample", { { "cutoff", 140.f }, { "bass", 0.65f }, { "sample", 0.72f }, { "harmonics", 0.22f }, { "duck", 0.08f }, { "release", 110.f }, { "output", 0.f } }),
-        add ("Sample Forward", { { "cutoff", 170.f }, { "bass", 0.32f }, { "sample", 0.92f }, { "harmonics", 0.12f }, { "duck", 0.f }, { "release", 80.f }, { "output", 0.f } }),
-        add ("Harmonic Bass", { { "cutoff", 130.f }, { "bass", 0.88f }, { "sample", 0.16f }, { "harmonics", 0.86f }, { "duck", 0.f }, { "release", 120.f }, { "output", 0.f } }),
-        add ("Speaker Bass", { { "cutoff", 190.f }, { "bass", 0.8f }, { "sample", 0.22f }, { "harmonics", 0.74f }, { "duck", 0.12f }, { "release", 90.f }, { "output", 1.f } }),
-        add ("Kick Duck", { { "cutoff", 110.f }, { "bass", 0.86f }, { "sample", 0.34f }, { "harmonics", 0.28f }, { "duck", 0.92f }, { "release", 85.f }, { "output", 0.f } }),
-        add ("Duck and Bloom", { { "cutoff", 100.f }, { "bass", 0.9f }, { "sample", 0.28f }, { "harmonics", 0.32f }, { "duck", 0.88f }, { "release", 320.f }, { "output", 0.f } }),
+        low ("Filtered Bass", 120.f, 1.f, 0.f, 0.f, 0.f, 120.f, 0.f),
+        low ("Sub From Sample", 68.f, 1.f, 0.06f, 0.08f, 0.f, 160.f, -0.5f),
+        low ("Bass and Sample", 140.f, 0.5f, 0.5f, 0.06f, 0.f, 120.f, -2.f),
+        low ("Sample Forward", 180.f, 0.22f, 0.82f, 0.f, 0.f, 90.f, -1.5f),
+        low ("Harmonic Bass", 130.f, 0.78f, 0.08f, 0.3f, 0.f, 120.f, -1.5f),
+        low ("Speaker Bass", 210.f, 0.65f, 0.18f, 0.26f, 0.1f, 90.f, -1.5f),
+        low ("Kick Duck", 100.f, 0.82f, 0.16f, 0.f, 0.88f, 65.f, -1.f),
+        low ("Duck and Bloom", 95.f, 0.82f, 0.18f, 0.08f, 0.82f, 340.f, -1.f),
+
+        low ("Low End Theory", 108.f, 0.88f, 0.1f, 0.f, 0.32f, 150.f, -1.f),
+        low ("Upright Bass", 128.f, 0.92f, 0.04f, 0.f, 0.15f, 190.f, 0.f),
+        low ("Jazz Split", 100.f, 0.72f, 0.4f, 0.f, 0.22f, 160.f, -2.f),
+        low ("Soul Bass", 115.f, 0.84f, 0.16f, 0.05f, 0.12f, 170.f, -1.f),
+        low ("Loop Stripped", 72.f, 0.95f, 0.06f, 0.f, 0.28f, 130.f, 0.f),
+        low ("Horn Split", 88.f, 0.78f, 0.38f, 0.f, 0.18f, 140.f, -2.f),
+        low ("Piano Split", 105.f, 0.65f, 0.48f, 0.f, 0.18f, 120.f, -2.f),
+
+        low ("Tight Pocket", 82.f, 0.8f, 0.12f, 0.f, 0.92f, 50.f, -0.5f),
+        low ("Dry Split", 92.f, 0.86f, 0.14f, 0.f, 0.68f, 70.f, -0.5f),
+        low ("Head Nod", 100.f, 0.78f, 0.22f, 0.f, 0.5f, 230.f, -1.f),
+        low ("Dark Chamber", 78.f, 0.9f, 0.2f, 0.1f, 0.18f, 210.f, -1.f),
+        low ("Filtered Loop", 230.f, 0.82f, 0.08f, 0.f, 0.f, 100.f, -1.f),
+        low ("Half Closed", 170.f, 0.62f, 0.32f, 0.f, 0.f, 110.f, -2.f),
+        low ("Muffled Break", 145.f, 0.58f, 0.22f, 0.f, 0.38f, 85.f, -1.5f),
+
+        low ("SP Bass", 155.f, 0.88f, 0.04f, 0.2f, 0.12f, 100.f, -1.5f),
+        low ("MPC Clean", 125.f, 0.95f, 0.f, 0.f, 0.22f, 85.f, 0.f),
+        low ("Deep Sub", 52.f, 1.f, 0.f, 0.12f, 0.f, 160.f, -1.f),
+        low ("Finger Bass", 175.f, 0.82f, 0.06f, 0.1f, 0.18f, 75.f, -1.f),
+        low ("Muted Bass", 150.f, 0.78f, 0.04f, 0.06f, 0.4f, 60.f, -0.5f),
+        low ("Rhodes Bass", 165.f, 0.72f, 0.2f, 0.08f, 0.12f, 140.f, -1.5f),
+        low ("Organ Pedal", 68.f, 1.f, 0.04f, 0.f, 0.f, 300.f, 0.f),
+        low ("Synth Bass", 90.f, 0.92f, 0.f, 0.12f, 0.42f, 95.f, -1.f),
+        low ("Round Bass", 112.f, 0.88f, 0.f, 0.18f, 0.16f, 150.f, -1.f),
+
+        low ("Under the Verse", 80.f, 0.68f, 0.08f, 0.f, 0.4f, 170.f, -1.f),
+        low ("Hook Lift", 155.f, 0.8f, 0.28f, 0.06f, 0.16f, 120.f, -2.f),
+        low ("Sub Only", 46.f, 1.f, 0.f, 0.f, 0.25f, 180.f, 0.f),
+        low ("Radio Body", 250.f, 0.55f, 0.12f, 0.16f, 0.f, 100.f, -1.5f),
+        low ("Stacked Sub", 58.f, 0.55f, 0.5f, 0.f, 0.22f, 160.f, -2.5f),
+        low ("Dusty Bottom", 102.f, 0.8f, 0.16f, 0.04f, 0.12f, 200.f, -1.f),
+        low ("Filter Open", 250.f, 0.35f, 0.72f, 0.f, 0.f, 90.f, -2.f),
+        low ("Filter Closed", 42.f, 1.f, 0.f, 0.f, 0.f, 140.f, 0.f),
+        low ("Kick Then Bass", 74.f, 0.6f, 0.28f, 0.f, 0.78f, 55.f, -1.5f),
+        low ("Verse Tuck", 70.f, 0.5f, 0.35f, 0.f, 0.35f, 180.f, -2.f),
+        low ("Chorus Bass", 140.f, 0.75f, 0.22f, 0.05f, 0.2f, 110.f, -1.5f),
     };
 }
 

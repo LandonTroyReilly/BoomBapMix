@@ -38,8 +38,8 @@ locations=(
 
 echo "This removes the Boom Bap effect plugins from:"
 printf '  %s\n' "${locations[@]}"
-echo "It also deletes Boom Bap Scratch, Boom Bap Bassline, and Boom Bap Sample Synth."
-echo "Those three instruments are not part of this suite. Other plugins are left alone."
+echo "It also deletes BoomBap Drum Punch, BoomBap Drums, BoomBap Loop & Performance, BoomBap Lab, BoomBap Samples, Boom Bap Scratch, Boom Bap Bassline, and Boom Bap Sample Synth."
+echo "Those plugins are no longer part of this suite. Other plugins are left alone."
 echo "Quit MPC before continuing."
 if [[ -t 0 ]]; then
     read -r -p "Press Return to uninstall, or Ctrl-C to cancel. "
@@ -75,4 +75,4 @@ if [[ "$failed" -ne 0 ]]; then
     echo "A system copy may need an administrator. Run this file from Terminal with sudo." >&2
     exit 1
 fi
-echo "Scratch, Bassline, and Sample Synth stay uninstalled. Restart MPC, then install the effect plugins again."
+echo "Drum Punch, Drums, Loop & Performance, Lab, Samples, Scratch, Bassline, and Sample Synth stay uninstalled. Restart the host, then install the effect plugins again."

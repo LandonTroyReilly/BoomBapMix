@@ -56,10 +56,6 @@ function(boom_add_plugin)
 endfunction()
 
 boom_add_plugin(
-    TARGET BoomBapDrumPunch PRODUCT "BoomBap Drum Punch" BUNDLE com.boombapstudio.drumpunch CODE BbDp
-    SYNTH FALSE MIDI_IN FALSE MIDI_OUT FALSE CATEGORY Fx FOLDER DrumPunch TEST DrumPunchTests.cpp
-    SOURCES Source/DrumPunch/PluginProcessor.cpp)
-boom_add_plugin(
     TARGET BoomBapSpectrum PRODUCT "BoomBap Master Spectrum" BUNDLE com.boombapstudio.masterspectrum CODE BbSp
     SYNTH FALSE MIDI_IN FALSE MIDI_OUT FALSE CATEGORY Fx FOLDER Spectrum TEST SpectrumTests.cpp
     SOURCES Source/Spectrum/PluginProcessor.cpp)

@@ -43,6 +43,9 @@ struct FactoryPreset
     int chainOrder = 0;
 };
 
+// A new Sound Saturator opens on Boom Bap Glue, the second factory preset.
+inline constexpr int kDefaultFactoryPreset = 1;
+
 inline constexpr FactoryPreset kFactoryPresets[] = {
     { .name = "Init", .group = "Start", .detail = "Neutral. VCA at 1:1, every colour stage off." },
 

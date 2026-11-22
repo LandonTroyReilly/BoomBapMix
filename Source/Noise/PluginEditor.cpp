@@ -23,7 +23,7 @@ public:
         title.setMinimumHorizontalScale (0.6f);
         addAndMakeVisible (title);
         addAndMakeVisible (updateBadge);
-        note.setText ("Four seeded layers. All Off is the input. Rain and dust are synthesized. No factory field recordings.",
+        note.setText ("Four generated layers. All Off is the input. Rain, vinyl, tape and room keep looping on their own.",
                       juce::dontSendNotification);
         note.setColour (juce::Label::textColourId, bbm::theme::muted());
         addAndMakeVisible (note);
@@ -93,19 +93,6 @@ public:
             typeAttachment[i] = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (processor.apvts, "nz.l" + id + ".type", type[i]);
             levelAttachment[i] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (processor.apvts, "nz.l" + id + ".level", level[i]);
         }
-        load.setButtonText ("Load loop");
-        load.onClick = [this]
-        {
-            chooser = std::make_shared<juce::FileChooser> ("Loop", juce::File(), "*.wav;*.aif;*.aiff;*.flac");
-            chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
-                                   [this] (const juce::FileChooser& dialog)
-                                   {
-                                       const auto file = dialog.getResult();
-                                       if (file.existsAsFile())
-                                           processor.loadLoop (file);
-                                   });
-        };
-        addAndMakeVisible (load);
         match.setClickingTogglesState (true);
         match.setTooltip ("Keep the noise as loud as the dry signal. Input and Output still change the level.");
         addAndMakeVisible (match);
@@ -130,8 +117,6 @@ public:
         area.removeFromTop (8);
         auto row = area.removeFromTop (28);
         mains.setBounds (row.removeFromLeft (140));
-        row.removeFromLeft (12);
-        load.setBounds (row.removeFromLeft (120));
         area.removeFromTop (8);
         auto knobs = area.removeFromTop (150);
         const int width = knobs.getWidth() / 6;
@@ -176,10 +161,8 @@ private:
     juce::Slider seed, duck;
     juce::ComboBox type[BoomBapNoiseAudioProcessor::layerCount];
     juce::Slider level[BoomBapNoiseAudioProcessor::layerCount];
-    juce::TextButton load;
     juce::TextButton match { "LEVEL MATCH" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> matchAttachment;
-    std::shared_ptr<juce::FileChooser> chooser;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> seedAttachment, duckAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> mainsAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> typeAttachment[BoomBapNoiseAudioProcessor::layerCount];
