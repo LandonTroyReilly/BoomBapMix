@@ -54,8 +54,7 @@ public:
         link.setClickingTogglesState (true);
         ms.setClickingTogglesState (true);
         stepped.setClickingTogglesState (true);
-        advanced.setClickingTogglesState (true);
-        for (auto* button : { &link, &ms, &stepped, &advanced })
+        for (auto* button : { &link, &ms, &stepped })
         {
             button->setWantsKeyboardFocus (true);
             addAndMakeVisible (*button);
@@ -63,8 +62,6 @@ public:
         link.setTooltip ("Copy a knob or switch you move onto the other channel. Host automation still writes one parameter.");
         ms.setTooltip ("Process mid and side instead of left and right. Class A stays on the decoded left and right.");
         stepped.setTooltip ("Snap your own knob moves to the 41 hardware detents. Automation stays smooth.");
-        advanced.setButtonText ("Advanced");
-        advanced.onClick = [this] { showAdvanced (advanced.getToggleState()); };
 
         linkAttachment = std::make_unique<ButtonAttachment> (processor.apvts, "xfm.link.enabled", link);
         msAttachment = std::make_unique<ButtonAttachment> (processor.apvts, "xfm.ms.enabled", ms);
@@ -72,17 +69,6 @@ public:
 
         configureChannel (0);
         configureChannel (1);
-
-        addKnob (input, "Input", "xfm.inputDb", bbm::theme::turquoise());
-        addKnob (output, "Output", "xfm.outputDb", bbm::theme::cobalt());
-        quality.addItemList ({ "Direct", "Studio", "High" }, 1);
-        compare.addItemList ({ "Live", "Input" }, 1);
-        quality.setTooltip ("Direct is zero latency. Studio and High oversample and keep that latency while you switch stages.");
-        compare.setTooltip ("Input listens to the digital input trim and skips the colour path.");
-        addAndMakeVisible (quality);
-        addAndMakeVisible (compare);
-        qualityAttachment = std::make_unique<ComboAttachment> (processor.apvts, "xfm.quality", quality);
-        compareAttachment = std::make_unique<ComboAttachment> (processor.apvts, "xfm.compareMode", compare);
 
         detail.setColour (juce::Label::textColourId, bbm::theme::muted());
         detail.setJustificationType (juce::Justification::centredLeft);
@@ -92,7 +78,6 @@ public:
         disclaimer.setFont (juce::Font (juce::FontOptions (12.f)));
         addAndMakeVisible (disclaimer);
 
-        showAdvanced (false);
         applyStepping();
         startTimerHz (12);
     }
@@ -172,23 +157,12 @@ public:
         link.setBounds (modes.removeFromLeft (90).reduced (2));
         ms.setBounds (modes.removeFromLeft (110).reduced (2));
         stepped.setBounds (modes.removeFromLeft (130).reduced (2));
-        advanced.setBounds (modes.removeFromLeft (120).reduced (2));
         pathArea = area.removeFromTop (22).reduced (4, 0);
         disclaimer.setBounds (area.removeFromBottom (18));
         auto meters = area.removeFromBottom (22);
         inMeter = meters.removeFromLeft (meters.getWidth() / 2).reduced (4, 0);
         outMeter = meters.reduced (4, 0);
         detail.setBounds (area.removeFromBottom (32));
-
-        auto extra = area.removeFromBottom (showExtras ? 92 : 0);
-        if (showExtras)
-        {
-            auto knobs = extra.removeFromTop (78);
-            input.setBounds (knobs.removeFromLeft (knobs.getWidth() / 2).reduced (8, 0));
-            output.setBounds (knobs.reduced (8, 0));
-            quality.setBounds (extra.removeFromLeft (extra.getWidth() / 2).reduced (8, 4));
-            compare.setBounds (extra.reduced (8, 4));
-        }
 
         mascot = area.removeFromRight (72).removeFromTop (56).reduced (8);
         auto left = area.removeFromLeft (area.getWidth() / 2).reduced (6, 0);
@@ -200,7 +174,6 @@ public:
 private:
     using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
-    using ComboAttachment = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
 
     struct Channel
     {
@@ -261,18 +234,6 @@ private:
         slider.onDragEnd = [this, id] { gesture (id); };
     }
 
-    void addKnob (juce::Slider& slider, const juce::String& name, const char* id, juce::Colour accent)
-    {
-        slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 22);
-        styleSliderReadout (slider, &lookAndFeel);
-        slider.setColour (juce::Slider::rotarySliderFillColourId, accent);
-        slider.setTitle (name);
-        slider.setName (name);
-        addAndMakeVisible (slider);
-        sliderAttachments.push_back (std::make_unique<SliderAttachment> (processor.apvts, id, slider));
-    }
-
     void layoutChannel (int index, juce::Rectangle<int> area)
     {
         auto& channel = channels[(size_t) index];
@@ -292,16 +253,6 @@ private:
             labels[i]->setBounds (cell.removeFromTop (16));
             sliders[i]->setBounds (cell);
         }
-    }
-
-    void showAdvanced (bool open)
-    {
-        showExtras = open;
-        input.setVisible (open);
-        output.setVisible (open);
-        quality.setVisible (open);
-        compare.setVisible (open);
-        resized();
     }
 
     void applyStepping()
@@ -343,17 +294,14 @@ private:
     TransformerAudioProcessor& processor;
     BoomLookAndFeel lookAndFeel;
     juce::Label title, detail, disclaimer;
-    juce::ComboBox preset, quality, compare;
-    juce::TextButton link { "LINK" }, ms { "L/R" }, stepped { "41 STEP" }, advanced { "Advanced" };
+    juce::ComboBox preset;
+    juce::TextButton link { "LINK" }, ms { "L/R" }, stepped { "41 STEP" };
     boombap::UpdateBadge badge;
     Channel channels[2];
-    juce::Slider input, output;
     std::vector<std::unique_ptr<ButtonAttachment>> buttonAttachments;
     std::vector<std::unique_ptr<SliderAttachment>> sliderAttachments;
     std::unique_ptr<ButtonAttachment> linkAttachment, msAttachment, steppedAttachment;
-    std::unique_ptr<ComboAttachment> qualityAttachment, compareAttachment;
     juce::Rectangle<int> pathArea, inMeter, outMeter, mascot;
-    bool showExtras = false;
     bool steppedKnobs = false;
     float bendShown = 0.f;
     bbm::HostViewRecovery hostViewRecovery { *this };
