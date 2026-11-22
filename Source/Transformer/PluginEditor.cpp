@@ -23,8 +23,8 @@ public:
     {
         setLookAndFeel (&lookAndFeel);
         setResizable (true, true);
-        setResizeLimits (980, 640, 1800, 1200);
-        setSize (1080, 700);
+        setResizeLimits (1100, 620, 1900, 1200);
+        setSize (1240, 680);
 
         title.setText ("BoomBap Transformer", juce::dontSendNotification);
         title.setFont (juce::Font (juce::FontOptions (28.f).withStyle ("Bold")));
@@ -60,7 +60,8 @@ public:
             addAndMakeVisible (*button);
         }
         link.setTooltip ("Copy a knob or switch you move onto the other channel. Host automation still writes one parameter.");
-        ms.setTooltip ("Process mid and side instead of left and right. Class A stays on the decoded left and right.");
+        ms.setTooltip ("Process mid and side instead of left and right. Class A stays after the decode, on the real left and right.");
+        ms.getProperties().set ("lamp", "amber");
         stepped.setTooltip ("Snap your own knob moves to the 41 hardware detents. Automation stays smooth.");
 
         linkAttachment = std::make_unique<ButtonAttachment> (processor.apvts, "xfm.link.enabled", link);
@@ -90,10 +91,8 @@ public:
     void paint (juce::Graphics& g) override
     {
         bbm::chassis::paintPlate (g, getLocalBounds());
-        g.setColour (bbm::theme::ink());
-        g.setFont (juce::Font (juce::FontOptions (13.f)));
-        g.drawText ("TX  →  GAIN  →  SAT / EVEN  →  GE  →  TRIM  →  BLEND  →  CLASS A / HF",
-                    pathArea, juce::Justification::centredLeft);
+        bbm::chassis::paintCard (g, leftCard, bbm::theme::lemon());
+        bbm::chassis::paintCard (g, rightCard, bbm::theme::cobalt());
 
         auto paintMeter = [&g] (juce::Rectangle<int> area, float amount, const juce::String& name)
         {
@@ -115,32 +114,6 @@ public:
         };
         paintMeter (inMeter, processor.inPeak.load(), "IN");
         paintMeter (outMeter, processor.outPeak.load(), "OUT");
-
-        auto curveBox = mascot.withTrimmedBottom (14);
-        const float x0 = (float) curveBox.getX();
-        const float y0 = (float) curveBox.getBottom();
-        const float x1 = (float) curveBox.getCentreX();
-        const float y1 = (float) curveBox.getY();
-        const float x2 = (float) curveBox.getRight();
-        const float y2 = (float) curveBox.getCentreY();
-        const float x3 = (float) curveBox.getRight();
-        const float y3 = (float) curveBox.getBottom();
-        g.setColour (bbm::theme::turquoise().withAlpha (0.9f));
-        juce::Path iron;
-        iron.startNewSubPath (x0, y0);
-        iron.cubicTo (x1, y1, x2, y2, x3, y3);
-        g.strokePath (iron, juce::PathStrokeType (3.f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
-        const float travel = 0.18f + 0.64f * bendShown;
-        const float u = 1.f - travel;
-        const float bx = u * u * u * x0 + 3.f * u * u * travel * x1 + 3.f * u * travel * travel * x2 + travel * travel * travel * x3;
-        const float by = u * u * u * y0 + 3.f * u * u * travel * y1 + 3.f * u * travel * travel * y2 + travel * travel * travel * y3;
-        g.setColour (bbm::theme::coral());
-        g.fillEllipse (bx - 6.f, by - 6.f, 12.f, 12.f);
-        g.setColour (bbm::theme::ink());
-        g.drawEllipse (bx - 6.f, by - 6.f, 12.f, 12.f, 1.4f);
-        g.setFont (juce::Font (juce::FontOptions (10.f)));
-        g.drawText ("BEND", mascot.withTop (curveBox.getBottom()), juce::Justification::centred);
     }
 
     void resized() override
@@ -153,22 +126,22 @@ public:
         auto presetRow = area.removeFromTop (44);
         preset.setBounds (presetRow.reduced (2, 4));
         preset.toFront (false);
-        auto modes = area.removeFromTop (36);
+        auto modes = area.removeFromTop (32);
         link.setBounds (modes.removeFromLeft (90).reduced (2));
-        ms.setBounds (modes.removeFromLeft (110).reduced (2));
         stepped.setBounds (modes.removeFromLeft (130).reduced (2));
-        pathArea = area.removeFromTop (22).reduced (4, 0);
         disclaimer.setBounds (area.removeFromBottom (18));
         auto meters = area.removeFromBottom (22);
         inMeter = meters.removeFromLeft (meters.getWidth() / 2).reduced (4, 0);
         outMeter = meters.reduced (4, 0);
-        detail.setBounds (area.removeFromBottom (32));
+        detail.setBounds (area.removeFromBottom (28));
 
-        mascot = area.removeFromRight (72).removeFromTop (56).reduced (8);
-        auto left = area.removeFromLeft (area.getWidth() / 2).reduced (6, 0);
-        auto right = area.reduced (6, 0);
-        layoutChannel (0, left);
-        layoutChannel (1, right);
+        auto face = area.reduced (4, 6);
+        const int gap = 76;
+        leftCard = face.removeFromLeft ((face.getWidth() - gap) / 2).reduced (4, 0);
+        rightCard = face.removeFromRight (leftCard.getWidth()).reduced (4, 0);
+        ms.setBounds (face.withSizeKeepingCentre (64, 36));
+        layoutChannel (0, leftCard.reduced (10, 8));
+        layoutChannel (1, rightCard.reduced (10, 8));
     }
 
 private:
@@ -178,7 +151,7 @@ private:
     struct Channel
     {
         juce::Label name;
-        juce::TextButton on { "ON" }, tx { "TX" }, sat { "SAT" }, even { "EVEN" }, ge { "GE" }, classA { "A" }, hf { "HF" };
+        juce::TextButton on { "In" }, tx { "TX" }, sat { "Sat" }, even { "Even" }, ge { "Ge" }, classA { "A" }, hf { "HF" };
         juce::Slider drive, gain, trim, blend;
         juce::Label driveLabel, gainLabel, trimLabel, blendLabel;
     };
@@ -202,17 +175,28 @@ private:
             const auto id = channelId (index, leaves[i]);
             buttons[i]->onClick = [this, id] { gesture (id); };
         }
-        channel.even.setTooltip ("Even harmonics in the Sat stage. Silent while Sat is off.");
-        channel.hf.setTooltip ("High-frequency lift inside Class A. Silent while Class A is off.");
-        channel.classA.setTooltip ("Class A output stage, after Blend and after M/S decode.");
+        channel.on.setTooltip ("Channel in. Off bypasses the whole channel, including Class A.");
+        channel.tx.setTooltip ("TX Drive in. Low-end harmonics and the 30 Hz bump, with the level held steady.");
+        channel.sat.setTooltip ("Passive saturation. Odd harmonics, driven by Gain.");
+        channel.even.setTooltip ("Adds even harmonics inside Sat. Silent while Sat is off.");
+        channel.ge.setTooltip ("Germanium stage, before the trim and blend. More even harmonics and a soft top.");
+        channel.hf.setTooltip ("A little air inside Class A. Silent while A is off.");
+        channel.classA.setTooltip ("Class A after the blend and after M/S decode. The face puts Ge and HF under this lamp, same as the unit.");
+        channel.on.getProperties().set ("lamp", "green");
+        channel.classA.getProperties().set ("lamp", "green");
+        for (auto* lamp : { &channel.tx, &channel.sat, &channel.even, &channel.ge, &channel.hf })
+            lamp->getProperties().set ("lamp", "red");
 
-        addChannelKnob (channel.drive, channel.driveLabel, index, "tx.drive", "Drive", bbm::theme::lemon());
+        addChannelKnob (channel.drive, channel.driveLabel, index, "tx.drive", "TX Drive", bbm::theme::lemon());
         addChannelKnob (channel.gain, channel.gainLabel, index, "gainDb", "Gain", bbm::theme::coral());
-        addChannelKnob (channel.trim, channel.trimLabel, index, "trimDb", "Trim", bbm::theme::turquoise());
+        addChannelKnob (channel.trim, channel.trimLabel, index, "trimDb", "Output trim", bbm::theme::turquoise());
         addChannelKnob (channel.blend, channel.blendLabel, index, "blend", "Blend", bbm::theme::cobalt());
         channel.drive.getProperties().set ("detents", 41);
         channel.drive.setTitle (index == 0 ? "A Drive" : "B Drive");
-        channel.drive.setTooltip ("TX drive. Low-frequency harmonics stay while the 30 Hz bump and upper harmonics ease off.");
+        channel.drive.setTooltip ("TX Drive. Low-frequency harmonics stay while the 30 Hz bump and the upper harmonics ease off.");
+        channel.gain.setTooltip ("Up to +20 dB into the Sat and Ge stages.");
+        channel.trim.setTooltip ("Output trim after Sat and Ge, from -20 dB to 0 dB, before Blend.");
+        channel.blend.setTooltip ("Blends the harmonic stages with the dry signal. Class A still sits after this.");
     }
 
     void addChannelKnob (juce::Slider& slider, juce::Label& label, int index, const char* leaf,
@@ -238,21 +222,32 @@ private:
     {
         auto& channel = channels[(size_t) index];
         channel.name.setBounds (area.removeFromTop (24));
-        auto buttons = area.removeFromTop (34);
-        juce::TextButton* row[] = { &channel.on, &channel.tx, &channel.sat, &channel.even, &channel.ge, &channel.classA, &channel.hf };
-        const int width = buttons.getWidth() / 7;
-        for (auto* button : row)
-            button->setBounds (buttons.removeFromLeft (width).reduced (2, 2));
-        auto knobs = area;
-        juce::Slider* sliders[] = { &channel.drive, &channel.gain, &channel.trim, &channel.blend };
-        juce::Label* labels[] = { &channel.driveLabel, &channel.gainLabel, &channel.trimLabel, &channel.blendLabel };
-        const int knobWidth = knobs.getWidth() / 4;
-        for (int i = 0; i < 4; ++i)
+        if (area.getHeight() > 230)
+            area = area.withSizeKeepingCentre (area.getWidth(), 220);
+        const int colW = area.getWidth() / 6;
+        auto take = [&] { return area.removeFromLeft (colW).reduced (2, 0); };
+        auto placeKnob = [] (juce::Rectangle<int> cell, juce::Slider& slider, juce::Label& label, juce::TextButton* under)
         {
-            auto cell = knobs.removeFromLeft (knobWidth).reduced (4, 0);
-            labels[i]->setBounds (cell.removeFromTop (16));
-            sliders[i]->setBounds (cell);
-        }
+            label.setBounds (cell.removeFromBottom (16));
+            if (under != nullptr)
+                under->setBounds (cell.removeFromBottom (28).reduced (6, 1));
+            const int side = juce::jmin (104, cell.getWidth() - 4, cell.getHeight() - 4);
+            slider.setBounds (cell.withSizeKeepingCentre (side, side));
+        };
+        auto placeLamps = [] (juce::Rectangle<int> cell, juce::TextButton& top, juce::TextButton& left, juce::TextButton& right)
+        {
+            auto cluster = cell.withSizeKeepingCentre (juce::jmin (cell.getWidth() - 4, 116), 78);
+            top.setBounds (cluster.removeFromTop (32).reduced (10, 2));
+            left.setBounds (cluster.removeFromLeft (cluster.getWidth() / 2).reduced (2, 2));
+            right.setBounds (cluster.reduced (2, 2));
+        };
+
+        placeKnob (take(), channel.drive, channel.driveLabel, &channel.tx);
+        placeKnob (take(), channel.gain, channel.gainLabel, nullptr);
+        placeLamps (take(), channel.on, channel.sat, channel.even);
+        placeKnob (take(), channel.trim, channel.trimLabel, nullptr);
+        placeLamps (take(), channel.classA, channel.ge, channel.hf);
+        placeKnob (take(), channel.blend, channel.blendLabel, nullptr);
     }
 
     void applyStepping()
@@ -277,17 +272,14 @@ private:
         detail.setText (processor.getProgramDetail (program), juce::dontSendNotification);
 
         const bool midSide = processor.apvts.getRawParameterValue ("xfm.ms.enabled")->load() >= 0.5f;
-        channels[0].name.setText (midSide ? "MID" : "LEFT", juce::dontSendNotification);
-        channels[1].name.setText (midSide ? "SIDE" : "RIGHT", juce::dontSendNotification);
+        channels[0].name.setText (midSide ? "Channel 1   MID" : "Channel 1", juce::dontSendNotification);
+        channels[1].name.setText (midSide ? "Channel 2   SIDE" : "Channel 2", juce::dontSendNotification);
         const bool snap = processor.apvts.getRawParameterValue ("xfm.stepped")->load() >= 0.5f;
         if (snap != steppedKnobs)
         {
             steppedKnobs = snap;
             applyStepping();
         }
-        ms.setButtonText (midSide ? "M/S" : "L/R");
-        const float target = juce::jlimit (0.f, 1.f, processor.outPeak.load());
-        bendShown += 0.35f * (target - bendShown);
         repaint();
     }
 
@@ -295,15 +287,14 @@ private:
     BoomLookAndFeel lookAndFeel;
     juce::Label title, detail, disclaimer;
     juce::ComboBox preset;
-    juce::TextButton link { "LINK" }, ms { "L/R" }, stepped { "41 STEP" };
+    juce::TextButton link { "LINK" }, ms { "M/S" }, stepped { "41 STEP" };
     boombap::UpdateBadge badge;
     Channel channels[2];
     std::vector<std::unique_ptr<ButtonAttachment>> buttonAttachments;
     std::vector<std::unique_ptr<SliderAttachment>> sliderAttachments;
     std::unique_ptr<ButtonAttachment> linkAttachment, msAttachment, steppedAttachment;
-    juce::Rectangle<int> pathArea, inMeter, outMeter, mascot;
+    juce::Rectangle<int> inMeter, outMeter, leftCard, rightCard;
     bool steppedKnobs = false;
-    float bendShown = 0.f;
     bbm::HostViewRecovery hostViewRecovery { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TransformerAudioProcessorEditor)

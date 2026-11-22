@@ -59,16 +59,51 @@ struct MixChrome
 
 MixChrome chromeFor (juce::Rectangle<int> bounds)
 {
+    // MPC's plugin view clips the last pixels of the editor. Keep LOAD / LATENCY
+    // and the meters inside a padded box, and shrink the cards when the host
+    // gives us less than the design height.
     MixChrome chrome;
-    chrome.header = bounds.removeFromTop (104);
-    chrome.modes = bounds.removeFromTop (44).reduced (24, 6);
-    chrome.description = bounds.removeFromTop (22).reduced (24, 0);
-    chrome.footer = bounds.removeFromBottom (26).reduced (16, 2);
-    auto meters = bounds.removeFromBottom (72).reduced (24, 4);
+    const int height = juce::jmax (1, bounds.getHeight());
+    int pad = 16;
+    int headerH = 104;
+    int modesH = 44;
+    int descH = 22;
+    int masterH = 196;
+    int meterH = 72;
+    int footerH = 36;
+    int knobsH = height - (pad + headerH + modesH + descH + masterH + meterH + footerH);
+
+    if (knobsH < 120)
+    {
+        const int deficit = 120 - knobsH;
+        auto shrink = [deficitLeft = deficit] (int& band, int floor) mutable
+        {
+            const int cut = juce::jmin (deficitLeft, band - floor);
+            if (cut > 0)
+            {
+                band -= cut;
+                deficitLeft -= cut;
+            }
+        };
+        shrink (masterH, 132);
+        shrink (meterH, 48);
+        shrink (headerH, 88);
+        shrink (modesH, 34);
+        shrink (pad, 8);
+        knobsH = height - (pad + headerH + modesH + descH + masterH + meterH + footerH);
+    }
+
+    auto area = bounds;
+    area.removeFromBottom (juce::jmax (0, pad));
+    chrome.header = area.removeFromTop (juce::jmax (0, headerH));
+    chrome.modes = area.removeFromTop (juce::jmax (0, modesH)).reduced (24, 4);
+    chrome.description = area.removeFromTop (juce::jmax (0, descH)).reduced (24, 0);
+    chrome.footer = area.removeFromBottom (juce::jmax (0, footerH)).reduced (16, 6);
+    auto meters = area.removeFromBottom (juce::jmax (0, meterH)).reduced (24, 4);
     chrome.inMeters = meters.removeFromLeft (meters.getWidth() / 2).reduced (6, 0);
     chrome.outMeters = meters.reduced (6, 0);
-    chrome.master = bounds.removeFromTop (196).reduced (36, 6);
-    chrome.knobs = bounds.reduced (28, 6);
+    chrome.master = area.removeFromTop (juce::jmin (masterH, area.getHeight())).reduced (36, 4);
+    chrome.knobs = area.reduced (28, 4);
     return chrome;
 }
 
@@ -439,22 +474,33 @@ void BoomBapMixAudioProcessorEditor::layoutControls()
 {
     const auto chrome = chromeFor (getLocalBounds());
     auto header = chrome.header;
-    auto top = header.removeFromTop (52);
-    updateBadge.setBounds (290, top.getY() + 10, 164, 32);
-    top.removeFromLeft (470);
+    auto top = header.removeFromTop (juce::jmin (52, header.getHeight()));
     helpButton.setVisible (false);
     suggestButton.setVisible (false);
     activeLabel.setVisible (false);
-    bypassButton.setBounds (top.removeFromRight (96).reduced (4, 10));
-    matchButton.setBounds (top.removeFromRight (124).reduced (4, 10));
-    auto quality = top.removeFromRight (150);
-    qualityLabel.setBounds (quality.removeFromLeft (58).reduced (4, 10));
+
+    const int titleReserve = 420;
+    const int natural[] = { 96, 124, 150, 68, 68, 58 };
+    const int naturalSum = 96 + 124 + 150 + 68 + 68 + 58;
+    const int available = juce::jmax (0, top.getWidth() - titleReserve);
+    const float buttonScale = available >= naturalSum ? 1.f : (float) available / (float) juce::jmax (1, naturalSum);
+    auto takeRight = [&top, buttonScale] (int naturalWidth, int yReduce)
+    {
+        const int width = juce::jmax (36, juce::roundToInt ((float) naturalWidth * buttonScale));
+        return top.removeFromRight (juce::jmin (width, top.getWidth())).reduced (3, yReduce);
+    };
+    bypassButton.setBounds (takeRight (natural[0], 10));
+    matchButton.setBounds (takeRight (natural[1], 10));
+    auto quality = takeRight (natural[2], 0);
+    qualityLabel.setBounds (quality.removeFromLeft (juce::jmin (58, quality.getWidth() / 2)).reduced (2, 10));
     qualityLabel.setJustificationType (juce::Justification::centredRight);
     qualityLabel.setColour (juce::Label::textColourId, bbm::theme::muted());
-    oversampling.setBounds (quality.reduced (4, 12));
-    redoButton.setBounds (top.removeFromRight (68).reduced (4, 12));
-    undoButton.setBounds (top.removeFromRight (68).reduced (4, 12));
-    abButton.setBounds (top.removeFromRight (58).reduced (4, 12));
+    oversampling.setBounds (quality.reduced (3, 12));
+    redoButton.setBounds (takeRight (natural[3], 12));
+    undoButton.setBounds (takeRight (natural[4], 12));
+    abButton.setBounds (takeRight (natural[5], 12));
+    auto badgeArea = top.withTrimmedLeft (250);
+    updateBadge.setBounds (badgeArea.getX(), top.getY() + 8, juce::jmin (164, badgeArea.getWidth()), juce::jmin (32, juce::jmax (0, top.getHeight() - 12)));
     presets.setBounds (header.reduced (16, 6));
     presets.toFront (false);
 
@@ -489,9 +535,10 @@ void BoomBapMixAudioProcessorEditor::layoutControls()
     auto content = chrome.knobs;
     const int columns = std::max (1, (int) knobs.size());
     const int usedW = std::max (1, content.getWidth() / columns);
-    const int dial = juce::jlimit (72, 168, juce::jmin (usedW - 12, content.getHeight() - 40));
-    const int rowH = dial + 40;
-    auto row = content.withSizeKeepingCentre (content.getWidth(), rowH);
+    const int labelBlock = 40;
+    const int dial = juce::jlimit (48, 168, juce::jmin (usedW - 12, juce::jmax (32, content.getHeight() - labelBlock)));
+    const int rowH = juce::jmin (content.getHeight(), dial + labelBlock);
+    auto row = content.withSizeKeepingCentre (content.getWidth(), juce::jmax (1, rowH));
     for (size_t i = 0; i < knobs.size(); ++i)
     {
         auto cell = juce::Rectangle<int> (row.getX() + (int) i * usedW, row.getY(), usedW, rowH).reduced (4, 0);

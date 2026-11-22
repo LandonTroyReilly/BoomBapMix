@@ -26,7 +26,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
     params.add (std::make_unique<juce::AudioParameterInt> (
         juce::ParameterID { "mg.timing", 1 }, "Timing", 0, 9, 0));
     params.add (std::make_unique<juce::AudioParameterFloat> (
-        juce::ParameterID { "mg.intensity", 1 }, "Flux",
+        juce::ParameterID { "mg.intensity", 1 }, "Intensity",
         juce::NormalisableRange<float> (0.f, 100.f, 0.1f), 0.f));
     params.add (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { "mg.flux", 1 }, "Flux mode",
@@ -45,14 +45,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout()
         juce::NormalisableRange<float> (0.f, 1.f, 0.01f), 1.f));
     params.add (std::make_unique<juce::AudioParameterBool> (
         juce::ParameterID { "mg.levelMatch", 1 }, "Level Match", false));
+    params.add (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { "mg.bypass", 1 }, "Bypass", false));
     return params;
 }
 
-float logDetent (float a, float b, int index)
-{
-    const float t = std::clamp (index, 0, 9) / 9.f;
-    return std::exp (std::log (a) + t * (std::log (b) - std::log (a)));
-}
+struct TimingPair { float attackMs; float releaseMs; };
+
+constexpr TimingPair timingPairs[10] = {
+    { 7.f, 11.f }, { 10.f, 16.f }, { 15.f, 25.f }, { 21.f, 44.f }, { 38.f, 120.f },
+    { 68.f, 220.f }, { 130.f, 520.f }, { 286.f, 1600.f }, { 611.f, 2800.f }, { 1300.f, 4500.f }
+};
 }
 
 BoomBapMagnetismusAudioProcessor::BoomBapMagnetismusAudioProcessor()
@@ -70,6 +73,8 @@ void BoomBapMagnetismusAudioProcessor::prepareToPlay (double sampleRate, int)
     detector = 0.f;
     reduction = 0.f;
     memory = 0.f;
+    tail = 0.f;
+    workPeak = 0.f;
 }
 
 bool BoomBapMagnetismusAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -136,7 +141,8 @@ void BoomBapMagnetismusAudioProcessor::setCurrentProgram (int index)
         setRaw ("mg.timing", 1.f);
         setRaw ("mg.intensity", 80.f);
         setRaw ("mg.output", 4.f);
-        setRaw ("mg.mix", 0.5f);
+        setRaw ("mg.mix", 1.f);
+        setRaw ("mg.output", 6.f);
     }
 }
 
@@ -152,6 +158,13 @@ void BoomBapMagnetismusAudioProcessor::processBlock (juce::AudioBuffer<float>& b
     juce::ScopedNoDenormals noDenormals;
     if (buffer.getNumChannels() < 2)
         return;
+
+    if (apvts.getRawParameterValue ("mg.bypass")->load() > 0.5f)
+    {
+        reductionDb.store (0.f);
+        workDb.store (-60.f);
+        return;
+    }
 
     const float inGain = boom::dbToGain (apvts.getRawParameterValue ("mg.input")->load());
     const float mix = apvts.getRawParameterValue ("mg.mix")->load();
@@ -178,12 +191,13 @@ void BoomBapMagnetismusAudioProcessor::processBlock (juce::AudioBuffer<float>& b
     const float makeup = apvts.getRawParameterValue ("mg.makeup")->load();
     const float output = apvts.getRawParameterValue ("mg.output")->load();
     const float trim = apvts.getRawParameterValue ("mg.trim")->load();
-    const float attackMs = logDetent (7.f, 1300.f, timing);
-    const float releaseMs = logDetent (11.f, 4500.f, timing);
+    const auto pair = timingPairs[std::clamp (timing, 0, 9)];
+    const float attackMs = pair.attackMs;
+    const float releaseMs = pair.releaseMs;
     const float detectC = 1.f - std::exp (-1.f / (0.0003f * (float) sr));
     const float atkC = 1.f - std::exp (-1.f / (attackMs * 0.001f * (float) sr));
     const float relC = 1.f - std::exp (-1.f / (releaseMs * 0.001f * (float) sr));
-    const float windowMs = flux == 0 ? 1.5f : flux == 1 ? 8.f : 28.f;
+    const float windowMs = flux == 0 ? 4.f : flux == 1 ? 12.f : 40.f;
     const float fluxC = 1.f - std::exp (-1.f / (windowMs * 0.001f * (float) sr));
     const float makeupGain = boom::dbToGain (makeup);
     const float driveGain = boom::dbToGain (output);
@@ -215,6 +229,8 @@ void BoomBapMagnetismusAudioProcessor::processBlock (juce::AudioBuffer<float>& b
         const bool moving = reduction > 1.0e-4f || std::abs (makeup) > 1.0e-3f || std::abs (trim) > 1.0e-3f;
         if (! colour && ! moving && target < 1.0e-4f)
         {
+            const float idle = std::max (std::abs (dryL), std::abs (dryR));
+            workPeak = std::max (idle, workPeak * 0.9995f);
             if (inGain != 1.f)
             {
                 left[i] = dryL;
@@ -226,15 +242,28 @@ void BoomBapMagnetismusAudioProcessor::processBlock (juce::AudioBuffer<float>& b
         const float gain = boom::dbToGain (-reduction);
         float wetL = dryL * gain * makeupGain;
         float wetR = dryR * gain * makeupGain;
-        const float linked = 0.5f * (wetL + wetR);
-        memory += (linked - memory) * fluxC;
+        const float work = std::max (std::abs (wetL), std::abs (wetR));
+        workPeak = std::max (work, workPeak * 0.9995f);
         if (colour)
         {
             const float amt = intensity / 100.f;
+            const float envIn = 0.5f * (std::abs (wetL) + std::abs (wetR));
+            memory += (envIn - memory) * fluxC;
+            const bool driveTransformer = std::abs (output) > 1.0e-3f;
             auto shape = [&] (float sample)
             {
-                const float driven = (sample * driveGain + memory * amt * 3.f) * (1.f + amt);
-                return std::tanh (driven);
+                float y = sample;
+                if (amt > 1.0e-3f)
+                {
+                    const float mag = std::abs (y);
+                    const float excess = std::max (0.f, mag - memory);
+                    const float rounded = std::max (0.f, mag - excess * amt * 0.85f);
+                    tail += (excess * amt - tail) * std::min (1.f, fluxC * 4.f);
+                    y = mag < 1.0e-5f ? std::copysign (tail, 1.f) : std::copysign (rounded, sample);
+                }
+                if (driveTransformer)
+                    y = std::tanh (y * driveGain);
+                return y;
             };
             wetL = shape (wetL);
             wetR = shape (wetR);
@@ -253,6 +282,7 @@ void BoomBapMagnetismusAudioProcessor::processBlock (juce::AudioBuffer<float>& b
         }
     }
     reductionDb.store (reduction);
+    workDb.store (20.f * std::log10 (workPeak + 1.0e-8f));
     levelMatch.apply (buffer.getWritePointer (0), buffer.getWritePointer (1),
                       dry.getReadPointer (0), dry.getReadPointer (1),
                       n, match, inGain * trimGain);

@@ -57,7 +57,15 @@ void BoomLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& but
 {
     auto bounds = button.getLocalBounds().toFloat().reduced (1.f);
     const bool on = button.getToggleState();
-    auto fill = on ? bbm::theme::coral() : bbm::theme::raised();
+    const auto lamp = button.getProperties()["lamp"].toString();
+    auto lit = bbm::theme::coral();
+    if (lamp == "green")
+        lit = bbm::theme::grass();
+    else if (lamp == "red")
+        lit = bbm::theme::warn();
+    else if (lamp == "amber")
+        lit = bbm::theme::lemon();
+    auto fill = on ? lit : bbm::theme::raised();
     if (! button.isEnabled())
         fill = fill.withMultipliedAlpha (0.45f);
     else if (highlighted)

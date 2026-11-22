@@ -1,23 +1,23 @@
 {
   "schema": 1,
   "suite": "boom-bap-effects",
-  "suiteVersion": "1.1.3",
+  "suiteVersion": "1.1.4",
   "channel": "stable",
-  "sourceTag": "suite-v1.1.3",
+  "sourceTag": "suite-v1.1.4",
   "minimumHostPluginSchema": 1,
   "products": [
-    {"id": "boom-bap-mix", "kind": "effect", "version": "1.1.3"},
-    {"id": "master-spectrum", "kind": "effect", "version": "1.1.3"},
-    {"id": "noise", "kind": "effect", "version": "1.1.3"},
-    {"id": "magnetismus", "kind": "effect", "version": "1.1.3"},
-    {"id": "transformer", "kind": "effect", "version": "1.1.3"},
-    {"id": "low-end", "kind": "effect", "version": "1.1.3"},
-    {"id": "lofi", "kind": "effect", "version": "1.1.3"},
-    {"id": "echo", "kind": "effect", "version": "1.1.3"},
-    {"id": "sound-saturator", "kind": "effect", "version": "1.1.3"}
+    {"id": "boom-bap-mix", "kind": "effect", "version": "1.1.4"},
+    {"id": "master-spectrum", "kind": "effect", "version": "1.1.4"},
+    {"id": "noise", "kind": "effect", "version": "1.1.4"},
+    {"id": "magnetismus", "kind": "effect", "version": "1.1.4"},
+    {"id": "transformer", "kind": "effect", "version": "1.1.4"},
+    {"id": "low-end", "kind": "effect", "version": "1.1.4"},
+    {"id": "lofi", "kind": "effect", "version": "1.1.4"},
+    {"id": "echo", "kind": "effect", "version": "1.1.4"},
+    {"id": "sound-saturator", "kind": "effect", "version": "1.1.4"}
   ],
   "assets": [
-    {"os": "macos", "arch": "arm64", "file": "BoomBapEffects-1.1.3-macOS.pkg", "sha256": "31f3388734525945b2a1201482d53303fb1cf5ca644aabdb72fe503be1af1cc6"},
-    {"os": "windows", "arch": "x86_64", "file": "BoomBapEffects-1.1.3-Windows-x64.exe", "sha256": "REPLACE_AFTER_PACKAGE"}
+    {"os": "macos", "arch": "arm64", "file": "BoomBapEffects-1.1.4-macOS.pkg", "sha256": "0d65243bcef3271c6e99ca703115c97aa6c562dea7ee9d5d6114fc00de767d63"},
+    {"os": "windows", "arch": "x86_64", "file": "BoomBapEffects-1.1.4-Windows-x64.exe", "sha256": "REPLACE_AFTER_PACKAGE"}
   ]
 }

@@ -34,6 +34,7 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     std::atomic<float> reductionDb { 0.f };
+    std::atomic<float> workDb { -60.f };
     juce::UndoManager undo;
     juce::AudioProcessorValueTreeState apvts;
 
@@ -45,6 +46,8 @@ private:
     float detector = 0.f;
     float reduction = 0.f;
     float memory = 0.f;
+    float tail = 0.f;
+    float workPeak = 0.f;
     boom::LevelMatch levelMatch;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BoomBapMagnetismusAudioProcessor)
