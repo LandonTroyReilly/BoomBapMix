@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "suite": "boom-bap-effects",
-  "suiteVersion": "1.1.0",
+  "suiteVersion": "1.1.1",
   "channel": "stable",
-  "sourceTag": "suite-v1.1.0",
+  "sourceTag": "suite-v1.1.1",
   "minimumHostPluginSchema": 1,
   "products": [
     {"id": "transformer", "kind": "effect", "version": "1.0.0"},
-    {"id": "boom-bap-mix", "kind": "effect", "version": "1.1.0"},
-    {"id": "drum-punch", "kind": "effect", "version": "1.1.0"}
+    {"id": "boom-bap-mix", "kind": "effect", "version": "1.1.1"},
+    {"id": "drum-punch", "kind": "effect", "version": "1.1.1"}
   ],
   "assets": [
-    {"os": "macos", "arch": "arm64", "file": "BoomBapEffects-1.1.0-macOS.pkg", "sha256": "REPLACE_AFTER_PACKAGE"},
-    {"os": "windows", "arch": "x86_64", "file": "BoomBapEffects-1.1.0-Windows-x64.exe", "sha256": "REPLACE_AFTER_PACKAGE"}
+    {"os": "macos", "arch": "arm64", "file": "BoomBapEffects-1.1.1-macOS.pkg", "sha256": "f168042da59ad8ac70ff39ad250f7af8e6deb22e58adf31ca45a62136d5b2c1c"},
+    {"os": "windows", "arch": "x86_64", "file": "BoomBapEffects-1.1.1-Windows-x64.exe", "sha256": "REPLACE_AFTER_PACKAGE"}
   ]
 }

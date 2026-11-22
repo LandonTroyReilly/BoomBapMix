@@ -16,7 +16,7 @@ public:
         setResizable (true, true);
         setResizeLimits (820, 560, 1800, 1200);
         setSize (980, 680);
-        title.setText ("BOOM BAP NOISE", juce::dontSendNotification);
+        title.setText ("BoomBap Noise", juce::dontSendNotification);
         title.setColour (juce::Label::textColourId, bbm::theme::ink());
         title.setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
         title.setFont (juce::Font (juce::FontOptions (20.f).withStyle ("Bold")));
@@ -43,8 +43,10 @@ public:
         addAndMakeVisible (mains);
         seed.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
         duck.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        seed.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 16);
-        duck.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 16);
+        seed.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 22);
+        duck.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 22);
+        styleSliderReadout (seed, &lookAndFeel);
+        styleSliderReadout (duck, &lookAndFeel);
         seedLabel.setText ("Seed", juce::dontSendNotification);
         duckLabel.setText ("Duck", juce::dontSendNotification);
         for (auto* label : { &seedLabel, &duckLabel })
@@ -62,7 +64,8 @@ public:
         for (int i = 0; i < 3; ++i)
         {
             levelKnobs[i]->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-            levelKnobs[i]->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 16);
+            levelKnobs[i]->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 22);
+            styleSliderReadout (*levelKnobs[i], &lookAndFeel);
             levelLabels[i]->setText (levelNames[i], juce::dontSendNotification);
             levelLabels[i]->setJustificationType (juce::Justification::centred);
             levelLabels[i]->setColour (juce::Label::textColourId, bbm::theme::muted());
@@ -81,7 +84,8 @@ public:
             addAndMakeVisible (type[i]);
             addAndMakeVisible (level[i]);
             level[i].setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-            level[i].setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 16);
+            level[i].setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 22);
+            styleSliderReadout (level[i], &lookAndFeel);
             levelLabel[i].setText ("Layer " + juce::String (i + 1), juce::dontSendNotification);
             levelLabel[i].setJustificationType (juce::Justification::centred);
             levelLabel[i].setColour (juce::Label::textColourId, bbm::theme::muted());
@@ -108,7 +112,7 @@ public:
         matchAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (processor.apvts, "nz.levelMatch", match);
     }
 
-    ~BoomBapNoiseAudioProcessorEditor() override { setLookAndFeel (nullptr); }
+    ~BoomBapNoiseAudioProcessorEditor() override { releaseEditorLookAndFeel (*this); }
 
     void paint (juce::Graphics& g) override { bbm::chassis::paintPlate (g, getLocalBounds()); }
 

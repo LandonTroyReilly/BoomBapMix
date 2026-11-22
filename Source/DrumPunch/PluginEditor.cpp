@@ -16,7 +16,7 @@ public:
         setResizable (true, true);
         setResizeLimits (760, 460, 1800, 1100);
         setSize (920, 560);
-        title.setText ("BOOM BAP DRUM PUNCH", juce::dontSendNotification);
+        title.setText ("BoomBap Drum Punch", juce::dontSendNotification);
         title.setColour (juce::Label::textColourId, bbm::theme::ink());
         title.setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
         title.setFont (juce::Font (juce::FontOptions (20.f).withStyle ("Bold")));
@@ -64,7 +64,8 @@ public:
         for (auto* slider : { &punch, &input, &mix, &output })
         {
             slider->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-            slider->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 72, 18);
+            slider->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 22);
+            styleSliderReadout (*slider, &lookAndFeel);
         }
         addAndMakeVisible (gain);
         gain.setColour (juce::Label::textColourId, bbm::theme::text());
@@ -75,7 +76,7 @@ public:
         startTimerHz (15);
     }
 
-    ~BoomBapDrumPunchAudioProcessorEditor() override { setLookAndFeel (nullptr); }
+    ~BoomBapDrumPunchAudioProcessorEditor() override { releaseEditorLookAndFeel (*this); }
 
     void paint (juce::Graphics& g) override { bbm::chassis::paintPlate (g, getLocalBounds()); }
 

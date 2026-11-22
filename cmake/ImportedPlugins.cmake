@@ -94,7 +94,7 @@ juce_add_plugin(SoundSaturator
     PLUGIN_MANUFACTURER_CODE LnRy
     PLUGIN_CODE Ss01
     FORMATS VST3
-    PRODUCT_NAME "Sound Saturator")
+    PRODUCT_NAME "BoomBap Sound Saturator")
 
 target_sources(SoundSaturator PRIVATE
     Source/SoundSaturator/PluginProcessor.cpp
@@ -140,7 +140,7 @@ juce_add_plugin(BoomBapLab
     PLUGIN_MANUFACTURER_CODE LnRy
     PLUGIN_CODE BbLb
     FORMATS VST3
-    PRODUCT_NAME "Boom Bap Lab")
+    PRODUCT_NAME "BoomBap Lab")
 
 target_sources(BoomBapLab PRIVATE
     Source/BoomBapLab/PluginProcessor.cpp

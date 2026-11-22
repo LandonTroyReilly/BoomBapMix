@@ -56,23 +56,23 @@ function(boom_add_plugin)
 endfunction()
 
 boom_add_plugin(
-    TARGET BoomBapDrumPunch PRODUCT "Boom Bap Drum Punch" BUNDLE com.boombapstudio.drumpunch CODE BbDp
+    TARGET BoomBapDrumPunch PRODUCT "BoomBap Drum Punch" BUNDLE com.boombapstudio.drumpunch CODE BbDp
     SYNTH FALSE MIDI_IN FALSE MIDI_OUT FALSE CATEGORY Fx FOLDER DrumPunch TEST DrumPunchTests.cpp
     SOURCES Source/DrumPunch/PluginProcessor.cpp)
 boom_add_plugin(
-    TARGET BoomBapSpectrum PRODUCT "Boom Bap Master Spectrum" BUNDLE com.boombapstudio.masterspectrum CODE BbSp
+    TARGET BoomBapSpectrum PRODUCT "BoomBap Master Spectrum" BUNDLE com.boombapstudio.masterspectrum CODE BbSp
     SYNTH FALSE MIDI_IN FALSE MIDI_OUT FALSE CATEGORY Fx FOLDER Spectrum TEST SpectrumTests.cpp
     SOURCES Source/Spectrum/PluginProcessor.cpp)
 boom_add_plugin(
-    TARGET BoomBapNoise PRODUCT "Boom Bap Noise" BUNDLE com.boombapstudio.noise CODE BbNz
+    TARGET BoomBapNoise PRODUCT "BoomBap Noise" BUNDLE com.boombapstudio.noise CODE BbNz
     SYNTH FALSE MIDI_IN FALSE MIDI_OUT FALSE CATEGORY Fx FOLDER Noise TEST NoiseTests.cpp
     SOURCES Source/Noise/PluginProcessor.cpp)
 boom_add_plugin(
-    TARGET BoomBapMagnetismus PRODUCT "Magnetismus" BUNDLE com.boombapstudio.magnetismus CODE BbMg
+    TARGET BoomBapMagnetismus PRODUCT "BoomBap Magnetismus" BUNDLE com.boombapstudio.magnetismus CODE BbMg
     SYNTH FALSE MIDI_IN FALSE MIDI_OUT FALSE CATEGORY Fx FOLDER Magnetismus TEST MagnetismusTests.cpp
     SOURCES Source/Magnetismus/PluginProcessor.cpp)
 boom_add_plugin(
-    TARGET Transformer PRODUCT "Transformer" BUNDLE com.boombapstudio.transformer CODE Trn1
+    TARGET Transformer PRODUCT "BoomBap Transformer" BUNDLE com.boombapstudio.transformer CODE Trn1
     SYNTH FALSE MIDI_IN FALSE MIDI_OUT FALSE CATEGORY Fx FOLDER Transformer TEST DspTests.cpp
     SOURCES Source/Transformer/PluginProcessor.cpp)
 

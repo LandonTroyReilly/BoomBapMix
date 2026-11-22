@@ -1,10 +1,10 @@
 # Boom Bap Effects
 
-Suite **1.1.0**. One configure builds fourteen effect VST3s. **Boom Bap Mix** is the three-mode mix plugin. Beside it: Drum Punch, Master Spectrum, Noise, Magnetismus, and Transformer. The BoomBap suite (Drums, Samples, Low End, Lo-fi, Echo & Space, Loop & Performance), Boom Bap Lab, and Sound Saturator are built from the same configure.
+Suite **1.1.1**. One configure builds fourteen effect VST3s. **BoomBap Mix** is the three-mode mix plugin. Beside it: BoomBap Drum Punch, BoomBap Master Spectrum, BoomBap Noise, BoomBap Magnetismus, and BoomBap Transformer. The same configure builds BoomBap Drums, Samples, Low End, Lo-fi, Echo & Space, Loop & Performance, BoomBap Lab, and BoomBap Sound Saturator.
 
 Boom Bap Scratch, Boom Bap Bassline, and Boom Bap Sample Synth are removed from this repository. `Scripts/Uninstall-BoomBap-Effects.command` deletes their installed bundles. See `docs/retired-instruments.md` and `docs/suite-inventory.md`.
 
-Boom Bap Mix has three processing modes: **DRUM MIX**, **SAMPLE MIX**, and **BASS MIX**. Only the selected mode runs. The other two keep their parameters. Switching modes crossfades and does not change the reported plug-in delay.
+BoomBap Mix has three processing modes: **DRUM MIX**, **SAMPLE MIX**, and **BASS MIX**. Only the selected mode runs. The other two keep their parameters. Switching modes crossfades and does not change the reported plug-in delay.
 
 This is original processing. It is not a measured clone of a sampler, tape machine, or hardware compressor.
 
@@ -18,21 +18,21 @@ Requirements used here: Windows 11 x64, Visual Studio 2022 Build Tools (MSVC 14.
 
 That configures `build\windows-x64` with the Visual Studio 2022 x64 generator, builds the fourteen Release effect VST3s plus their offline test apps, and then builds the Windows installer. Every plugin is published as manufacturer **Landon Reilly**.
 
-The installer is `installer\BoomBapEffects-1.1.0-Windows-x64.exe`, also written to `build\windows-x64\installer\BoomBapEffects-1.1.0-Windows-x64.exe`. It asks which plugins to install, with all of them selected. Boom Bap Plugin is one choice and installs the six Boom Bap suite plug-ins together. Sound Saturator is its own choice. Every other plug-in is listed on its own. They go to `C:\Program Files\Common Files\VST3`. An upgrade removes only the exact retired instrument bundles named in `docs/retired-instruments.md`. Inno Setup 6 is installed automatically if the compiler is missing.
+The installer is `installer\BoomBapEffects-1.1.1-Windows-x64.exe`, also written to `build\windows-x64\installer\BoomBapEffects-1.1.1-Windows-x64.exe`. It asks which plugins to install, with all of them selected. BoomBap Plugin is one choice and installs the six BoomBap suite plug-ins together. BoomBap Sound Saturator is its own choice. Every other plug-in is listed on its own. They go to `C:\Program Files\Common Files\VST3`. An upgrade removes only the exact retired instrument bundles named in `docs/retired-instruments.md`. Inno Setup 6 is installed automatically if the compiler is missing.
 
 The plug-ins from the successful Release build are:
 
-`build\windows-x64\BoomBapMix_artefacts\Release\VST3\Boom Bap Mix.vst3`
+`build\windows-x64\BoomBapMix_artefacts\Release\VST3\BoomBap Mix.vst3`
 
-`build\windows-x64\BoomBapDrumPunch_artefacts\Release\VST3\Boom Bap Drum Punch.vst3`
+`build\windows-x64\BoomBapDrumPunch_artefacts\Release\VST3\BoomBap Drum Punch.vst3`
 
-`build\windows-x64\BoomBapSpectrum_artefacts\Release\VST3\Boom Bap Master Spectrum.vst3`
+`build\windows-x64\BoomBapSpectrum_artefacts\Release\VST3\BoomBap Master Spectrum.vst3`
 
-`build\windows-x64\BoomBapNoise_artefacts\Release\VST3\Boom Bap Noise.vst3`
+`build\windows-x64\BoomBapNoise_artefacts\Release\VST3\BoomBap Noise.vst3`
 
-`build\windows-x64\BoomBapMagnetismus_artefacts\Release\VST3\Magnetismus.vst3`
+`build\windows-x64\BoomBapMagnetismus_artefacts\Release\VST3\BoomBap Magnetismus.vst3`
 
-`build\windows-x64\Transformer_artefacts\Release\VST3\Transformer.vst3`
+`build\windows-x64\Transformer_artefacts\Release\VST3\BoomBap Transformer.vst3`
 
 `build\windows-x64\BoomBapDrums_artefacts\Release\VST3\BoomBap Drums.vst3`
 
@@ -46,7 +46,7 @@ The plug-ins from the successful Release build are:
 
 `build\windows-x64\BoomBapLoop_artefacts\Release\VST3\BoomBap Loop & Performance.vst3`
 
-`build\windows-x64\SoundSaturator_artefacts\Release\VST3\Sound Saturator.vst3`
+`build\windows-x64\SoundSaturator_artefacts\Release\VST3\BoomBap Sound Saturator.vst3`
 
 `COPY_PLUGIN_AFTER_BUILD` is off, so the bundle stays in `build\`. To try it in a host, copy that `.vst3` bundle to:
 
@@ -62,7 +62,7 @@ Run this on an Apple Silicon Mac. It was not executed on the Windows machine.
 
 That configures `build/macos-arm64` with Xcode for arm64, builds the same fourteen Release effect VST3s and test apps, then builds the Mac installer. Every plugin is published as manufacturer **Landon Reilly**.
 
-The installer is `build/macos-arm64/installer/BoomBapEffects-1.1.0-macOS.pkg`. It asks which plugins to install, with all of them selected. Boom Bap Plugin is one choice and installs the six Boom Bap suite plug-ins together. Sound Saturator is its own choice. Every other plug-in is listed on its own. They go to `/Library/Audio/Plug-Ins/VST3`. The package is unsigned.
+The installer is `build/macos-arm64/installer/BoomBapEffects-1.1.1-macOS.pkg`. It asks which plugins to install, with all of them selected. BoomBap Plugin is one choice and installs the six BoomBap suite plug-ins together. BoomBap Sound Saturator is its own choice. Every other plug-in is listed on its own. They go to `/Library/Audio/Plug-Ins/VST3`. The package is unsigned.
 
 ## Tests
 
@@ -93,4 +93,4 @@ An arm64 check build compiled Transformer, Mix, Drum Punch, the shared suite edi
 
 ## Layout
 
-`Source/PluginProcessor.*` owns the Mix buses, state, and the mode crossfade. Shared DSP is under `Source/DSP`. The three Mix processors are under `Source/Modes`. Factory presets live in `Source/Parameters/FactoryPresets.cpp`. Transformer is under `Source/Transformer`. The update client is under `Source/Shared/Updates`. The newer plugins are under `Source/DrumPunch`, `Source/Spectrum`, `Source/Noise`, and `Source/Magnetismus`. Shared pitch and scoring helpers are in `Source/Common/Music.h`. The imported suite is under `Source/Suite`, Boom Bap Lab is under `Source/BoomBapLab`, and Sound Saturator is under `Source/SoundSaturator`. Design notes are in `docs/`.
+`Source/PluginProcessor.*` owns the Mix buses, state, and the mode crossfade. Shared DSP is under `Source/DSP`. The three Mix processors are under `Source/Modes`. Factory presets live in `Source/Parameters/FactoryPresets.cpp`. Transformer is under `Source/Transformer`. The update client is under `Source/Shared/Updates`. The newer plugins are under `Source/DrumPunch`, `Source/Spectrum`, `Source/Noise`, and `Source/Magnetismus`. Shared pitch and scoring helpers are in `Source/Common/Music.h`. The imported suite is under `Source/Suite`, BoomBap Lab is under `Source/BoomBapLab`, and BoomBap Sound Saturator is under `Source/SoundSaturator`. Design notes are in `docs/`.

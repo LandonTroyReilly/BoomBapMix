@@ -89,7 +89,7 @@ BoomBapEditor::BoomBapEditor (BoomBapProcessor& proc)
 BoomBapEditor::~BoomBapEditor()
 {
     stopTimer();
-    setLookAndFeel (nullptr);
+    releaseEditorLookAndFeel (*this);
 }
 
 void BoomBapEditor::buildControls()
@@ -156,9 +156,7 @@ void BoomBapEditor::buildControls()
             auto slider = std::make_unique<juce::Slider>();
             slider->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
             slider->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 140, 22);
-            slider->setColour (juce::Slider::textBoxTextColourId, bbm::theme::ink());
-            slider->setColour (juce::Slider::textBoxBackgroundColourId, bbm::theme::lemon());
-            slider->setColour (juce::Slider::textBoxOutlineColourId, bbm::theme::ink());
+            styleSliderReadout (*slider, lookAndFeel.get());
             if (loopPanel)
             {
                 auto accent = bbm::theme::coral();

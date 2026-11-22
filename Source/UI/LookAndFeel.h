@@ -1,6 +1,26 @@
 #pragma once
 
+#include "Theme.h"
+
 #include <juce_gui_basics/juce_gui_basics.h>
+
+inline void styleSliderReadout (juce::Slider& slider, juce::LookAndFeel* lookAndFeel)
+{
+    slider.setColour (juce::Slider::textBoxTextColourId, bbm::theme::ink());
+    slider.setColour (juce::Slider::textBoxBackgroundColourId, bbm::theme::paper());
+    slider.setColour (juce::Slider::textBoxOutlineColourId, bbm::theme::ink());
+    slider.setColour (juce::Slider::textBoxHighlightColourId, bbm::theme::lemon());
+    if (lookAndFeel != nullptr)
+        slider.setLookAndFeel (lookAndFeel);
+}
+
+inline void releaseEditorLookAndFeel (juce::Component& component)
+{
+    for (int index = component.getNumChildComponents(); --index >= 0;)
+        if (auto* child = component.getChildComponent (index))
+            releaseEditorLookAndFeel (*child);
+    component.setLookAndFeel (nullptr);
+}
 
 class BoomLookAndFeel : public juce::LookAndFeel_V4
 {
@@ -24,4 +44,5 @@ public:
     juce::Font getTextButtonFont (juce::TextButton&, int buttonHeight) override;
     juce::Label* createSliderTextBox (juce::Slider&) override;
     juce::Slider::SliderLayout getSliderLayout (juce::Slider&) override;
+    void drawLabel (juce::Graphics&, juce::Label&) override;
 };

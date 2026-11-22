@@ -16,7 +16,7 @@ public:
         setResizable (true, true);
         setResizeLimits (820, 600, 1800, 1200);
         setSize (980, 720);
-        title.setText ("MAGNETISMUS", juce::dontSendNotification);
+        title.setText ("BoomBap Magnetismus", juce::dontSendNotification);
         title.setColour (juce::Label::textColourId, bbm::theme::ink());
         title.setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
         title.setFont (juce::Font (juce::FontOptions (20.f).withStyle ("Bold")));
@@ -53,7 +53,8 @@ public:
         for (int i = 0; i < 9; ++i)
         {
             sliders[i]->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-            sliders[i]->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 16);
+            sliders[i]->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 22);
+            styleSliderReadout (*sliders[i], &lookAndFeel);
             const char* names[] = { "Input", "Threshold", "Ratio", "Timing", "Intensity", "Makeup", "Drive", "Output", "Mix" };
             labels[i].setText (names[i], juce::dontSendNotification);
             labels[i].setJustificationType (juce::Justification::centred);
@@ -71,7 +72,7 @@ public:
         startTimerHz (15);
     }
 
-    ~BoomBapMagnetismusAudioProcessorEditor() override { setLookAndFeel (nullptr); }
+    ~BoomBapMagnetismusAudioProcessorEditor() override { releaseEditorLookAndFeel (*this); }
 
     void paint (juce::Graphics& g) override { bbm::chassis::paintPlate (g, getLocalBounds()); }
 

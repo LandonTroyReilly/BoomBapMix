@@ -109,7 +109,7 @@ BoomBapMixAudioProcessorEditor::BoomBapMixAudioProcessorEditor (BoomBapMixAudioP
     redoButton.onClick = [this] { processor.undoManager.redo(); };
     helpButton.onClick = [this]
     {
-        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, "Boom Bap Mix",
+        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, "BoomBap Mix",
             "One stereo effect, three processors. The top tabs change the audio mode. "
             "The lower tabs only change the screen. Load DRUM MIX, SAMPLE MIX and BASS MIX "
             "on three buses. Reverse Bloom is causal. Magnetic Dynamics is not a tape machine "
@@ -140,8 +140,9 @@ BoomBapMixAudioProcessorEditor::BoomBapMixAudioProcessorEditor (BoomBapMixAudioP
         name.setJustificationType (juce::Justification::centred);
         name.setColour (juce::Label::textColourId, bbm::theme::ink());
         readout.setJustificationType (juce::Justification::centred);
+        readout.getProperties().set ("readout", true);
         readout.setColour (juce::Label::textColourId, bbm::theme::ink());
-        readout.setColour (juce::Label::backgroundColourId, bbm::theme::lemon());
+        readout.setColour (juce::Label::backgroundColourId, bbm::theme::paper());
         readout.setColour (juce::Label::outlineColourId, bbm::theme::ink());
         addAndMakeVisible (slider);
         addAndMakeVisible (name);
@@ -193,7 +194,7 @@ BoomBapMixAudioProcessorEditor::BoomBapMixAudioProcessorEditor (BoomBapMixAudioP
 
 BoomBapMixAudioProcessorEditor::~BoomBapMixAudioProcessorEditor()
 {
-    setLookAndFeel (nullptr);
+    releaseEditorLookAndFeel (*this);
 }
 
 void BoomBapMixAudioProcessorEditor::refreshPresetList()
@@ -320,8 +321,9 @@ void BoomBapMixAudioProcessorEditor::rebuildControls()
             addAndMakeVisible (*label);
             auto value = std::make_unique<juce::Label>();
             value->setJustificationType (juce::Justification::centred);
+            value->getProperties().set ("readout", true);
             value->setColour (juce::Label::textColourId, bbm::theme::ink());
-            value->setColour (juce::Label::backgroundColourId, bbm::theme::lemon());
+            value->setColour (juce::Label::backgroundColourId, bbm::theme::paper());
             value->setColour (juce::Label::outlineColourId, bbm::theme::ink());
             value->setText (formatValue (param), juce::dontSendNotification);
             slider->onValueChange = [this, raw = slider.get(), valuePtr = value.get(), param, id]
@@ -404,7 +406,7 @@ void BoomBapMixAudioProcessorEditor::paint (juce::Graphics& g)
     bbm::chassis::paintCard (g, chrome.knobs.expanded (8, 4));
     g.setColour (bbm::theme::ink());
     g.setFont (juce::Font (juce::FontOptions (22.f).withStyle ("Bold")));
-    g.drawText ("Boom Bap Mix", 22, 10, 360, 28, juce::Justification::left);
+    g.drawText ("BoomBap Mix", 22, 10, 360, 28, juce::Justification::left);
     g.setFont (juce::Font (juce::FontOptions (12.5f)));
     g.setColour (bbm::theme::muted());
     g.drawText (modeSubtitle (shownMode < 0 ? 0 : shownMode), 24, 36, 260, 16, juce::Justification::left);
@@ -474,7 +476,7 @@ void BoomBapMixAudioProcessorEditor::layoutControls()
     {
         cell = cell.reduced (8, 0);
         name.setBounds (cell.removeFromBottom (18));
-        readout.setBounds (cell.removeFromBottom (16));
+        readout.setBounds (cell.removeFromBottom (22));
         const int side = juce::jmin (cell.getWidth(), cell.getHeight());
         slider.setBounds (cell.withSizeKeepingCentre (side, side));
     };
@@ -496,7 +498,7 @@ void BoomBapMixAudioProcessorEditor::layoutControls()
         if (knobs[i] != nullptr)
         {
             auto name = cell.removeFromBottom (18);
-            auto value = cell.removeFromBottom (16);
+            auto value = cell.removeFromBottom (22);
             const int side = juce::jmin (cell.getWidth(), cell.getHeight());
             knobs[i]->setBounds (cell.withSizeKeepingCentre (side, side));
             if (knobValues[i] != nullptr)

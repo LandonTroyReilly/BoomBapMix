@@ -26,13 +26,13 @@ public:
         setResizeLimits (980, 640, 1800, 1200);
         setSize (1080, 700);
 
-        title.setText ("TRANSFORMER", juce::dontSendNotification);
+        title.setText ("BoomBap Transformer", juce::dontSendNotification);
         title.setFont (juce::Font (juce::FontOptions (28.f).withStyle ("Bold")));
         title.setJustificationType (juce::Justification::centredLeft);
         title.setMinimumHorizontalScale (0.6f);
         title.setColour (juce::Label::textColourId, bbm::theme::ink());
         title.setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
-        title.setTitle ("Transformer");
+        title.setTitle ("BoomBap Transformer");
         addAndMakeVisible (title);
 
         for (int i = 0; i < processor.getNumPrograms(); ++i)
@@ -99,7 +99,7 @@ public:
 
     ~TransformerAudioProcessorEditor() override
     {
-        setLookAndFeel (nullptr);
+        releaseEditorLookAndFeel (*this);
     }
 
     void paint (juce::Graphics& g) override
@@ -232,7 +232,8 @@ private:
                          const juce::String& name, juce::Colour accent)
     {
         slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 72, 18);
+        slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 22);
+        styleSliderReadout (slider, &lookAndFeel);
         slider.setColour (juce::Slider::rotarySliderFillColourId, accent);
         slider.setWantsKeyboardFocus (true);
         slider.setTitle (name);
@@ -249,7 +250,8 @@ private:
     void addKnob (juce::Slider& slider, const juce::String& name, const char* id, juce::Colour accent)
     {
         slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 72, 18);
+        slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 22);
+        styleSliderReadout (slider, &lookAndFeel);
         slider.setColour (juce::Slider::rotarySliderFillColourId, accent);
         slider.setTitle (name);
         slider.setName (name);

@@ -149,21 +149,68 @@ juce::Font BoomLookAndFeel::getTextButtonFont (juce::TextButton&, int)
     return juce::Font (juce::FontOptions (13.f));
 }
 
-juce::Label* BoomLookAndFeel::createSliderTextBox (juce::Slider& slider)
+namespace
 {
-    auto* label = juce::LookAndFeel_V4::createSliderTextBox (slider);
-    label->setFont (juce::Font (juce::FontOptions (14.f)));
-    label->setJustificationType (juce::Justification::centred);
-    label->setMinimumHorizontalScale (0.6f);
-    label->setColour (juce::Label::textColourId, bbm::theme::ink());
-    label->setColour (juce::Label::backgroundColourId, bbm::theme::lemon());
-    label->setColour (juce::Label::outlineColourId, bbm::theme::ink());
-    label->setColour (juce::Label::textWhenEditingColourId, bbm::theme::ink());
-    label->setColour (juce::TextEditor::textColourId, bbm::theme::ink());
-    label->setColour (juce::TextEditor::backgroundColourId, bbm::theme::lemon());
-    label->setColour (juce::TextEditor::highlightedTextColourId, bbm::theme::ink());
-    label->setColour (juce::TextEditor::outlineColourId, bbm::theme::ink());
-    return label;
+class ReadoutLabel : public juce::Label
+{
+public:
+    ReadoutLabel()
+    {
+        setJustificationType (juce::Justification::centred);
+        setKeyboardType (juce::TextInputTarget::decimalKeyboard);
+        setFont (juce::Font (juce::FontOptions (13.f)));
+        setMinimumHorizontalScale (0.55f);
+        setColour (juce::Label::textColourId, bbm::theme::ink());
+        setColour (juce::Label::backgroundColourId, bbm::theme::paper());
+        setColour (juce::Label::outlineColourId, bbm::theme::ink());
+        setColour (juce::Label::textWhenEditingColourId, bbm::theme::ink());
+        setColour (juce::TextEditor::textColourId, bbm::theme::ink());
+        setColour (juce::TextEditor::backgroundColourId, bbm::theme::paper());
+        setColour (juce::TextEditor::highlightColourId, bbm::theme::lemon());
+        setColour (juce::TextEditor::highlightedTextColourId, bbm::theme::ink());
+        setColour (juce::TextEditor::outlineColourId, bbm::theme::ink());
+    }
+
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override {}
+
+    void paint (juce::Graphics& g) override
+    {
+        auto bounds = getLocalBounds().toFloat().reduced (0.5f);
+        g.setColour (bbm::theme::paper());
+        g.fillRoundedRectangle (bounds, 4.f);
+        g.setColour (bbm::theme::ink());
+        g.drawRoundedRectangle (bounds, 4.f, 1.2f);
+        if (isBeingEdited())
+            return;
+        g.setFont (juce::Font (juce::FontOptions (13.f)));
+        g.drawFittedText (getText(), getLocalBounds().reduced (4, 1), juce::Justification::centred, 1, 0.55f);
+    }
+};
+}
+
+juce::Label* BoomLookAndFeel::createSliderTextBox (juce::Slider&)
+{
+    return new ReadoutLabel();
+}
+
+void BoomLookAndFeel::drawLabel (juce::Graphics& g, juce::Label& label)
+{
+    if (dynamic_cast<juce::Slider*> (label.getParentComponent()) != nullptr || label.getProperties()["readout"])
+    {
+        auto bounds = label.getLocalBounds().toFloat().reduced (0.5f);
+        g.setColour (bbm::theme::paper());
+        g.fillRoundedRectangle (bounds, 4.f);
+        g.setColour (bbm::theme::ink());
+        g.drawRoundedRectangle (bounds, 4.f, 1.2f);
+        if (! label.isBeingEdited())
+        {
+            g.setFont (juce::Font (juce::FontOptions (13.f)));
+            g.drawFittedText (label.getText(), label.getLocalBounds().reduced (4, 1), juce::Justification::centred, 1, 0.55f);
+        }
+        return;
+    }
+
+    juce::LookAndFeel_V4::drawLabel (g, label);
 }
 
 juce::Slider::SliderLayout BoomLookAndFeel::getSliderLayout (juce::Slider& slider)

@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "../UI/Chassis.h"
+#include "../UI/LookAndFeel.h"
 #include "Shared/UI/UpdateBadge.h"
 #include "dsp/FactoryPresets.h"
 
@@ -22,7 +23,7 @@ juce::Rectangle<int> columnBox (juce::Rectangle<int> area, int index, int count)
 }
 }
 
-class BoomBapLabAudioProcessorEditor::LabLookAndFeel : public juce::LookAndFeel_V4
+class BoomBapLabAudioProcessorEditor::LabLookAndFeel : public BoomLookAndFeel
 {
 public:
     LabLookAndFeel()
@@ -44,20 +45,20 @@ public:
                            float startAngle, float endAngle, juce::Slider& slider) override
     {
         auto bounds = juce::Rectangle<float> ((float) x, (float) y, (float) width, (float) height).reduced (2.0f);
-        auto caption = bounds.removeFromBottom (32.0f);
+        auto caption = bounds.removeFromBottom (42.0f);
         const float angle = startAngle + position * (endAngle - startAngle);
         bbm::chassis::paintKnob (graphics, bounds, angle, startAngle, endAngle, kBrass);
 
         graphics.setColour (kInk);
         graphics.setFont (juce::FontOptions (11.0f));
-        graphics.drawFittedText (slider.getName(), caption.removeFromTop (15.0f).toNearestInt(), juce::Justification::centred, 1);
-        auto valueArea = caption.toNearestInt().reduced (6, 0);
-        graphics.setColour (bbm::theme::lemon());
+        graphics.drawFittedText (slider.getName(), caption.removeFromTop (16.0f).toNearestInt(), juce::Justification::centred, 1);
+        auto valueArea = caption.toNearestInt().reduced (4, 1);
+        graphics.setColour (bbm::theme::paper());
         graphics.fillRoundedRectangle (valueArea.toFloat(), 3.0f);
         graphics.setColour (kInk);
         graphics.drawRoundedRectangle (valueArea.toFloat(), 3.0f, 1.2f);
-        graphics.setFont (juce::FontOptions (12.0f));
-        graphics.drawFittedText (slider.getTextFromValue (slider.getValue()), valueArea, juce::Justification::centred, 1);
+        graphics.setFont (juce::FontOptions (13.0f));
+        graphics.drawFittedText (slider.getTextFromValue (slider.getValue()), valueArea, juce::Justification::centred, 1, 0.55f);
     }
 
     void drawButtonBackground (juce::Graphics& graphics, juce::Button& button, const juce::Colour&,
@@ -118,7 +119,7 @@ private:
 
 BoomBapLabAudioProcessorEditor::~BoomBapLabAudioProcessorEditor()
 {
-    setLookAndFeel (nullptr);
+    releaseEditorLookAndFeel (*this);
 }
 
 BoomBapLabAudioProcessorEditor::BoomBapLabAudioProcessorEditor (BoomBapLabAudioProcessor& labProcessor)
@@ -267,7 +268,7 @@ void BoomBapLabAudioProcessorEditor::configureSlider (juce::Slider& slider, cons
     slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
     slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
     slider.setName (name);
-    slider.setColour (juce::Slider::textBoxTextColourId, kCream);
+    styleSliderReadout (slider, look.get());
     surface->addAndMakeVisible (slider);
 }
 
@@ -282,7 +283,7 @@ void BoomBapLabAudioProcessorEditor::paintDesign (juce::Graphics& graphics)
 
     graphics.setColour (kInk);
     graphics.setFont (juce::FontOptions (24.0f).withStyle ("Bold"));
-    graphics.drawText ("Boom Bap Lab", 28, 22, 200, 28, juce::Justification::centredLeft);
+    graphics.drawText ("BoomBap Lab", 28, 22, 200, 28, juce::Justification::centredLeft);
 
     auto drawSection = [&graphics] (juce::Rectangle<int> area, const juce::String& title)
     {

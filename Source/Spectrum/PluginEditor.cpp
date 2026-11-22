@@ -46,7 +46,7 @@ public:
         setResizable (true, true);
         setResizeLimits (860, 520, 1800, 1100);
         setSize (1100, 680);
-        title.setText ("BOOM BAP SPECTRUM", juce::dontSendNotification);
+        title.setText ("BoomBap Master Spectrum", juce::dontSendNotification);
         title.setColour (juce::Label::textColourId, bbm::theme::ink());
         title.setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
         title.setFont (juce::Font (juce::FontOptions (20.f).withStyle ("Bold")));
@@ -75,7 +75,8 @@ public:
         for (int i = 0; i < 3; ++i)
         {
             knobs[i]->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-            knobs[i]->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 16);
+            knobs[i]->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 22);
+            styleSliderReadout (*knobs[i], &lookAndFeel);
             levelLabel[i].setText (names[i], juce::dontSendNotification);
             levelLabel[i].setJustificationType (juce::Justification::centred);
             levelLabel[i].setColour (juce::Label::textColourId, bbm::theme::muted());
@@ -86,7 +87,7 @@ public:
         startTimerHz (30);
     }
 
-    ~BoomBapSpectrumAudioProcessorEditor() override { setLookAndFeel (nullptr); }
+    ~BoomBapSpectrumAudioProcessorEditor() override { releaseEditorLookAndFeel (*this); }
 
     void paint (juce::Graphics& g) override
     {

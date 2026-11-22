@@ -39,7 +39,7 @@ juce_add_plugin(BoomBapMix
     PLUGIN_MANUFACTURER_CODE LnRy
     PLUGIN_CODE BbMx
     FORMATS VST3
-    PRODUCT_NAME "Boom Bap Mix"
+    PRODUCT_NAME "BoomBap Mix"
     VST3_CATEGORIES Fx)
 
 target_sources(BoomBapMix PRIVATE

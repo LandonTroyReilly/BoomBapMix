@@ -8,15 +8,15 @@ Knobs, buttons, combo boxes, popups, tooltips, scrollbars, and the focus ring go
 
 | Product | Panel | Honest about its controls |
 | --- | --- | --- |
-| Transformer | New bench. Two channels, path caption, meters, stepped drive detents. | Every stage is its own control. Stepped is optional. |
-| Boom Bap Mix | Existing layout, paper chassis, update badge. | Full control set. |
-| Drum Punch | Existing hero punch knob, redrawn. | One musical control plus the trims that were already there. |
-| Master Spectrum | Existing analyzer, paper chrome, badge. | Display plus the controls it already had. |
-| Noise | Existing four layers, paper chrome, badge. | Full control set. |
-| Magnetismus | Existing dynamics panel, paper chrome, badge. | Full control set. |
-| Drums, Samples, Low End, Lo-fi, Echo, Loop | Shared suite editor, paper look, badge. | Full control set. |
-| Sound Saturator | Existing chain, paper and ink colours, illustrated knobs, badge. | Full control set. |
-| Boom Bap Lab | Existing repair surface, ink on a light card, badge. | Full control set. |
+| BoomBap Transformer | New bench. Two channels, path caption, meters, stepped drive detents. | Every stage is its own control. Stepped is optional. |
+| BoomBap Mix | Existing layout, paper chassis, update badge. | Full control set. |
+| BoomBap Drum Punch | Existing hero punch knob, redrawn. | One musical control plus the trims that were already there. |
+| BoomBap Master Spectrum | Existing analyzer, paper chrome, badge. | Display plus the controls it already had. |
+| BoomBap Noise | Existing four layers, paper chrome, badge. | Full control set. |
+| BoomBap Magnetismus | Existing dynamics panel, paper chrome, badge. | Full control set. |
+| BoomBap Drums, Samples, Low End, Lo-fi, Echo, Loop | Shared suite editor, paper look, badge. | Full control set. |
+| BoomBap Sound Saturator | Existing chain, paper and ink colours, illustrated knobs, badge. | Full control set. |
+| BoomBap Lab | Existing repair surface, ink on a light card, badge. | Full control set. |
 
 One-knob products were not given a fake second row of parameters.
 

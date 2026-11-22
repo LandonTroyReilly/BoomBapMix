@@ -153,7 +153,7 @@ void testPresets()
 {
     EXPECT (kFactoryPresetCount == (int) factoryPresets().size());
     BoomBapLabAudioProcessor processor;
-    EXPECT (processor.getName() == "Boom Bap Lab");
+    EXPECT (processor.getName() == "BoomBap Lab");
     EXPECT (processor.apvts.getParameter ("echoTime") != nullptr);
     EXPECT (processor.apvts.getParameter ("vinylBed") != nullptr);
     EXPECT (processor.apvts.getParameter ("vcaThreshold") == nullptr);

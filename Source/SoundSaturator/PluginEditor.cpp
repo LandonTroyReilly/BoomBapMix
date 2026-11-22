@@ -182,14 +182,15 @@ SoundSaturatorAudioProcessorEditor::SoundSaturatorAudioProcessorEditor (SoundSat
 
 SoundSaturatorAudioProcessorEditor::~SoundSaturatorAudioProcessorEditor()
 {
-    setLookAndFeel (nullptr);
+    releaseEditorLookAndFeel (*this);
 }
 
 void SoundSaturatorAudioProcessorEditor::addKnob (juce::Slider& slider, juce::Label& label, const juce::String& text,
                                                   const char* parameterId, juce::Colour accent)
 {
     slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 76, 18);
+    slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 22);
+    styleSliderReadout (slider, &lookAndFeel);
     slider.setColour (juce::Slider::rotarySliderFillColourId, accent);
     slider.setScrollWheelEnabled (true);
     surface.addAndMakeVisible (slider);
@@ -417,7 +418,7 @@ void SoundSaturatorAudioProcessorEditor::paintInterface (juce::Graphics& graphic
 
     graphics.setColour (kInk);
     graphics.setFont (juce::FontOptions (24.0f).withStyle ("Bold"));
-    graphics.drawText ("Sound Saturator", 210, 22, 460, 32, juce::Justification::centredLeft);
+    graphics.drawText ("BoomBap Sound Saturator", 210, 22, 490, 32, juce::Justification::centredLeft);
     graphics.setColour (kMuted);
     graphics.setFont (juce::FontOptions (12.5f));
     graphics.drawText ("Drag a title to move that stage. Each one keeps its own in and out.", 24, 118, 640, 16, juce::Justification::centredLeft);
