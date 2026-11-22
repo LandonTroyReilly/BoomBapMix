@@ -5,21 +5,16 @@ namespace boombap
 {
 namespace
 {
-class UpdateDrawer : public juce::Component
+class UpdateDrawer : public juce::Component, private juce::Timer
 {
 public:
     explicit UpdateDrawer (update::Decision decisionIn)
         : decision (std::move (decisionIn))
     {
-        title.setText (heading(), juce::dontSendNotification);
         title.setFont (juce::Font (juce::FontOptions (18.f)));
         title.setColour (juce::Label::textColourId, bbm::theme::ink());
         addAndMakeVisible (title);
 
-        juce::String detail = decision.message;
-        if (decision.summary.isNotEmpty())
-            detail << (detail.isNotEmpty() ? "\n" : "") << decision.summary;
-        body.setText (detail, juce::dontSendNotification);
         body.setFont (juce::Font (juce::FontOptions (14.f)));
         body.setColour (juce::Label::textColourId, bbm::theme::ink());
         body.setJustificationType (juce::Justification::topLeft);
@@ -67,7 +62,9 @@ public:
             update::Service::instance().setChannel (beta.getToggleState() ? "beta" : "stable");
         };
         addAndMakeVisible (beta);
-        setSize (360, 280);
+        showDecision (decision);
+        startTimerHz (4);
+        setSize (380, 360);
     }
 
     void paint (juce::Graphics& g) override
@@ -81,8 +78,8 @@ public:
     {
         auto area = getLocalBounds().reduced (16);
         title.setBounds (area.removeFromTop (28));
-        body.setBounds (area.removeFromTop (72));
-        note.setBounds (area.removeFromTop (48));
+        body.setBounds (area.removeFromTop (88));
+        note.setBounds (area.removeFromTop (40));
         download.setBounds (area.removeFromTop (32).reduced (0, 2));
         check.setBounds (area.removeFromTop (32).reduced (0, 2));
         ignore.setBounds (area.removeFromTop (32).reduced (0, 2));
@@ -90,7 +87,24 @@ public:
         beta.setBounds (area.removeFromTop (28));
     }
 
+    void timerCallback() override
+    {
+        showDecision (update::Service::instance().current());
+    }
+
 private:
+    void showDecision (const update::Decision& next)
+    {
+        decision = next;
+        title.setText (heading(), juce::dontSendNotification);
+        juce::String detail = decision.message;
+        if (decision.summary.isNotEmpty())
+            detail << (detail.isNotEmpty() ? "\n" : "") << decision.summary;
+        body.setText (detail, juce::dontSendNotification);
+        const bool ready = decision.status == update::Status::updateAvailable && decision.downloadUrl.isNotEmpty();
+        download.setEnabled (ready);
+    }
+
     juce::String shownVersion() const
     {
         return decision.version.isNotEmpty() ? decision.version : juce::String (suiteVersion);
@@ -174,7 +188,7 @@ bool UpdateBadge::keyPressed (const juce::KeyPress& key)
 void UpdateBadge::showDrawer()
 {
     auto content = std::make_unique<UpdateDrawer> (decision);
-    content->setSize (360, 280);
+    content->setSize (380, 360);
 
     juce::Component* host = this;
     while (host->getParentComponent() != nullptr

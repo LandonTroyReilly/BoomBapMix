@@ -1,6 +1,6 @@
 # Suite inventory
 
-Audited from the tree on 21 November 2026. Repository `https://github.com/LandonTroyReilly/BoomBapMix.git`, branch `main`, commit `ee70c56` at the start of this change. Framework is JUCE **9.0.5**, fetched by CMake, C++20, VST3 only. Manufacturer code `LnRy`. Suite version for this build is **1.1.2**.
+Audited from the tree on 21 November 2026. Repository `https://github.com/LandonTroyReilly/BoomBapMix.git`, branch `main`, commit `ee70c56` at the start of this change. Framework is JUCE **9.0.5**, fetched by CMake, C++20, VST3 only. Manufacturer code `LnRy`. Suite version for this build is **1.1.3**.
 
 `products.json` is the machine-readable list. Effect plugin codes below are unchanged. Transformer uses a new code, `Trn1`.
 

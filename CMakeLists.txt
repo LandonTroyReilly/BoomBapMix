@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(BoomBapMix VERSION 1.1.2 LANGUAGES C CXX)
+project(BoomBapMix VERSION 1.1.3 LANGUAGES C CXX)
 
 set(BOOM_SHARED_UI
     Source/UI/LookAndFeel.cpp

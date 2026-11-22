@@ -1,6 +1,6 @@
 # Boom Bap Effects
 
-Suite **1.1.2**. One configure builds nine effect VST3s. **BoomBap Mix** is the three-mode mix plugin. Beside it: BoomBap Master Spectrum, BoomBap Noise, BoomBap Magnetismus, and BoomBap Transformer. The same configure builds BoomBap Low End, Lo-fi, Echo & Space, and BoomBap Sound Saturator.
+Suite **1.1.3**. One configure builds nine effect VST3s. **BoomBap Mix** is the three-mode mix plugin. Beside it: BoomBap Master Spectrum, BoomBap Noise, BoomBap Magnetismus, and BoomBap Transformer. The same configure builds BoomBap Low End, Lo-fi, Echo & Space, and BoomBap Sound Saturator.
 
 Boom Bap Scratch, Boom Bap Bassline, and Boom Bap Sample Synth are removed from this repository. `Scripts/Uninstall-BoomBap-Effects.command` deletes their installed bundles. See `docs/retired-instruments.md` and `docs/suite-inventory.md`.
 
@@ -18,7 +18,7 @@ Requirements used here: Windows 11 x64, Visual Studio 2022 Build Tools (MSVC 14.
 
 That configures `build\windows-x64` with the Visual Studio 2022 x64 generator, builds the nine Release effect VST3s plus their offline test apps, and then builds the Windows installer. Every plugin is published as manufacturer **Landon Reilly**.
 
-The installer is `installer\BoomBapEffects-1.1.2-Windows-x64.exe`, also written to `build\windows-x64\installer\BoomBapEffects-1.1.2-Windows-x64.exe`. It asks which plugins to install, with all of them selected. BoomBap Plugin is one choice and installs BoomBap Low End, Lo-fi, and Echo & Space together. BoomBap Sound Saturator is its own choice. Every other plug-in is listed on its own. They go to `C:\Program Files\Common Files\VST3`. An upgrade removes the retired bundles named in `docs/retired-instruments.md`. Inno Setup 6 is installed automatically if the compiler is missing.
+The installer is `installer\BoomBapEffects-1.1.3-Windows-x64.exe`, also written to `build\windows-x64\installer\BoomBapEffects-1.1.3-Windows-x64.exe`. It asks which plugins to install, with all of them selected. BoomBap Plugin is one choice and installs BoomBap Low End, Lo-fi, and Echo & Space together. BoomBap Sound Saturator is its own choice. Every other plug-in is listed on its own. They go to `C:\Program Files\Common Files\VST3`. An upgrade removes the retired bundles named in `docs/retired-instruments.md`. Inno Setup 6 is installed automatically if the compiler is missing.
 
 The plug-ins from the successful Release build are:
 
@@ -54,7 +54,7 @@ Run this on an Apple Silicon Mac. It was not executed on the Windows machine.
 
 That configures `build/macos-arm64` with Xcode for arm64, builds the same nine Release effect VST3s and test apps, then builds the Mac installer. Every plugin is published as manufacturer **Landon Reilly**.
 
-The installer is `build/macos-arm64/installer/BoomBapEffects-1.1.2-macOS.pkg`. It asks which plugins to install, with all of them selected. BoomBap Plugin is one choice and installs BoomBap Low End, Lo-fi, and Echo & Space together. BoomBap Sound Saturator is its own choice. Every other plug-in is listed on its own. They go to `/Library/Audio/Plug-Ins/VST3`. The package is unsigned.
+The installer is `build/macos-arm64/installer/BoomBapEffects-1.1.3-macOS.pkg`. It asks which plugins to install, with all of them selected. BoomBap Plugin is one choice and installs BoomBap Low End, Lo-fi, and Echo & Space together. BoomBap Sound Saturator is its own choice. Every other plug-in is listed on its own. They go to `/Library/Audio/Plug-Ins/VST3`. The package is unsigned.
 
 ## Tests
 
