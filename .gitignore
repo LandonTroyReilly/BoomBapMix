@@ -10,3 +10,4 @@ Thumbs.db
 # Plans and notes stay on this machine. They are not part of the checked-in source.
 *.md
 docs/
+!README.md
