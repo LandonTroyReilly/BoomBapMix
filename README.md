@@ -10,7 +10,7 @@ On a Mac, open System Settings, then Privacy & Security. Allow applications from
 
 ## What this is
 
-I've been making beats for 25 years. Over the last five years I've been looking for the perfect hardware chain: warm, a rounded top, a little weight down low, and still clear. The modern digital chain I kept hearing was hard on top and thin underneath. I wanted the feel of a 90s boom bap record.
+I've been making beats for 25 years. Over the last five years I've been looking for the perfect hardware chain. What this suite is trying to achieve is that 90s analog style: the warmth, the classic console saturation, and the tape feel, from before the clean, crisp digital chain. A rounded top, a little weight down low, and still clear.
 
 I found models of the units I wanted, and measurements published for them, and built the plugins from that. BoomBap Sound Saturator is the master. The other eight are there to help it.
 
