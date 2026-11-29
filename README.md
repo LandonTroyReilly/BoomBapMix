@@ -11,6 +11,10 @@ The package and the plugins are not signed with an official Apple certificate. S
 
 On a Mac, open System Settings, then Privacy & Security. Allow applications from unidentified developers, or choose Open Anyway. You can also right-click the installer and choose Open. The same prompt can appear the first time a host loads a plugin.
 
+## Windows may ask before the installer runs
+
+The Windows installer is not signed. SmartScreen may warn the first time you open it. Choose More info, then Run anyway.
+
 ## What this is
 
 I've been making beats for 25 years. Over the last five years I've been looking for the perfect hardware chain. What this suite is trying to achieve is that 90s analog style: the warmth, the classic console saturation, and the tape feel, from before the clean, crisp digital chain. A rounded top, a little weight down low, and still clear.
