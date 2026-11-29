@@ -140,13 +140,16 @@ public:
         outMeter = meters.reduced (4, 0);
         detail.setBounds (area.removeFromBottom (28));
 
-        auto face = area.reduced (4, 6);
-        const int gap = 76;
+        auto face = area.reduced (4, 2);
+        const int bandH = 214;
+        if (face.getHeight() > bandH)
+            face = face.withSizeKeepingCentre (face.getWidth(), bandH);
+        const int gap = 72;
         leftCard = face.removeFromLeft ((face.getWidth() - gap) / 2).reduced (4, 0);
         rightCard = face.removeFromRight (leftCard.getWidth()).reduced (4, 0);
-        ms.setBounds (face.withSizeKeepingCentre (64, 36));
-        layoutChannel (0, leftCard.reduced (10, 8));
-        layoutChannel (1, rightCard.reduced (10, 8));
+        ms.setBounds (face.withSizeKeepingCentre (64, 32));
+        layoutChannel (0, leftCard.reduced (8, 6));
+        layoutChannel (1, rightCard.reduced (8, 6));
     }
 
 private:
@@ -233,25 +236,32 @@ private:
     void layoutChannel (int index, juce::Rectangle<int> area)
     {
         auto& channel = channels[(size_t) index];
-        channel.name.setBounds (area.removeFromTop (24));
-        if (area.getHeight() > 230)
-            area = area.withSizeKeepingCentre (area.getWidth(), 220);
+        channel.name.setBounds (area.removeFromTop (22).reduced (4, 0));
+        const int knob = 84;
+        const int readout = 22;
+        const int buttonH = 26;
+        const int labelH = 16;
+        const int stackH = knob + readout + buttonH + labelH;
+        if (area.getHeight() > stackH)
+            area = area.withSizeKeepingCentre (area.getWidth(), stackH);
         const int colW = area.getWidth() / 6;
-        auto take = [&] { return area.removeFromLeft (colW).reduced (2, 0); };
-        auto placeKnob = [] (juce::Rectangle<int> cell, juce::Slider& slider, juce::Label& label, juce::TextButton* under)
+        auto take = [&] { return area.removeFromLeft (colW).reduced (3, 0); };
+        auto placeKnob = [&] (juce::Rectangle<int> cell, juce::Slider& slider, juce::Label& label, juce::TextButton* under)
         {
-            label.setBounds (cell.removeFromBottom (16));
+            auto dial = cell.removeFromTop (knob + readout);
+            slider.setBounds (dial.withSizeKeepingCentre (juce::jmin (knob, dial.getWidth()), knob + readout));
+            auto buttonRow = cell.removeFromTop (buttonH);
             if (under != nullptr)
-                under->setBounds (cell.removeFromBottom (28).reduced (6, 1));
-            const int side = juce::jmin (104, cell.getWidth() - 4, cell.getHeight() - 4);
-            slider.setBounds (cell.withSizeKeepingCentre (side, side));
+                under->setBounds (buttonRow.reduced (8, 1));
+            label.setBounds (cell.removeFromTop (labelH));
         };
-        auto placeLamps = [] (juce::Rectangle<int> cell, juce::TextButton& top, juce::TextButton& left, juce::TextButton& right)
+        auto placeLamps = [&] (juce::Rectangle<int> cell, juce::TextButton& top, juce::TextButton& left, juce::TextButton& right)
         {
-            auto cluster = cell.withSizeKeepingCentre (juce::jmin (cell.getWidth() - 4, 116), 78);
-            top.setBounds (cluster.removeFromTop (32).reduced (10, 2));
-            left.setBounds (cluster.removeFromLeft (cluster.getWidth() / 2).reduced (2, 2));
-            right.setBounds (cluster.reduced (2, 2));
+            auto dial = cell.removeFromTop (knob + readout);
+            auto cluster = dial.withSizeKeepingCentre (juce::jmin (cell.getWidth() - 2, 100), 60);
+            top.setBounds (cluster.removeFromTop (28).reduced (8, 1));
+            left.setBounds (cluster.removeFromLeft (cluster.getWidth() / 2).reduced (2, 1));
+            right.setBounds (cluster.reduced (2, 1));
         };
 
         placeKnob (take(), channel.drive, channel.driveLabel, &channel.tx);
