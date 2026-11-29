@@ -5,14 +5,14 @@
 [Setup]
 AppId={{7C4E9A21-5B18-4F6D-A3E2-9D0C6B1F4A87}
 AppName=Landon Reilly Plugins
-AppVersion=1.1.7
+AppVersion=1.1.8
 AppPublisher=Landon Reilly
-AppVerName=Boom Bap Effects 1.1.7
+AppVerName=Boom Bap Effects 1.1.8
 DefaultDirName={commoncf64}\VST3
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 OutputDir={#Build}\installer
-OutputBaseFilename=BoomBapEffects-1.1.7-Windows-x64
+OutputBaseFilename=BoomBapEffects-1.1.8-Windows-x64
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=admin

@@ -20,7 +20,7 @@ inline void paintPlate (juce::Graphics& g, juce::Rectangle<int> bounds)
     g.drawRoundedRectangle (plate.reduced (6.f), 16.f, 1.3f);
 }
 
-inline void paintCard (juce::Graphics& g, juce::Rectangle<int> bounds, juce::Colour accent = theme::coral())
+inline void paintCard (juce::Graphics& g, juce::Rectangle<int> bounds, juce::Colour accent = theme::coral(), bool sticker = true)
 {
     if (bounds.isEmpty())
         return;
@@ -34,11 +34,14 @@ inline void paintCard (juce::Graphics& g, juce::Rectangle<int> bounds, juce::Col
     g.drawRoundedRectangle (card.reduced (0.8f), 18.f, 2.4f);
     g.drawRoundedRectangle (card.reduced (5.f), 14.f, 1.15f);
 
-    auto sticker = juce::Rectangle<float> (card.getX() + 14.f, card.getY() + 10.f, 34.f, 9.f);
+    if (! sticker)
+        return;
+
+    auto tape = juce::Rectangle<float> (card.getX() + 14.f, card.getY() + 10.f, 34.f, 9.f);
     g.setColour (accent);
-    g.fillRoundedRectangle (sticker, 2.f);
+    g.fillRoundedRectangle (tape, 2.f);
     g.setColour (theme::ink());
-    g.drawRoundedRectangle (sticker, 2.f, 1.2f);
+    g.drawRoundedRectangle (tape, 2.f, 1.2f);
 }
 
 inline void paintKnob (juce::Graphics& g, juce::Rectangle<float> bounds, float angle,

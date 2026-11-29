@@ -203,14 +203,26 @@ int main()
         expect (rainSame && finite && wide, "rain repeats from the seed and moves in stereo");
 
         BoomBapNoiseAudioProcessor presets;
-        expect (presets.getNumPrograms() >= 24, "the noise bank has the extra combinations");
+        expect (presets.getFactoryPresetCount() >= 24, "the noise bank has the extra combinations");
+        expect (presets.getNumPrograms() == 1, "the host sees one program so a project recall keeps the knobs");
         expect (presets.getProgramName (0) == "Clean Wax", "clean preset stays first");
         bool foundRain = false;
-        for (int i = 0; i < presets.getNumPrograms(); ++i)
+        for (int i = 0; i < presets.getFactoryPresetCount(); ++i)
             foundRain = foundRain || presets.getProgramName (i) == "Rain Outside";
         expect (foundRain, "Rain Outside is still in the bank");
-        presets.setCurrentProgram (0);
+        presets.loadFactoryPreset (0);
         expect (presets.apvts.getRawParameterValue ("nz.l1.type")->load() < 0.5f, "Clean Wax leaves the layers off");
+
+        presets.loadFactoryPreset (3);
+        setRaw (presets, "nz.output", -6.f);
+        juce::MemoryBlock state;
+        presets.getStateInformation (state);
+        BoomBapNoiseAudioProcessor restored;
+        restored.setStateInformation (state.getData(), (int) state.getSize());
+        restored.setCurrentProgram (0);
+        expect (restored.getFactoryPresetIndex() == 3, "the saved preset name comes back");
+        expect (std::abs (restored.apvts.getRawParameterValue ("nz.output")->load() + 6.f) < 0.05f,
+                "a saved noise setting survives the host program change");
     }
 
     if (failures == 0)

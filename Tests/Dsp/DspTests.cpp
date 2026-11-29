@@ -281,6 +281,7 @@ int main()
         processor.getStateInformation (state);
         BoomBapMixAudioProcessor restored;
         restored.setStateInformation (state.getData(), (int) state.getSize());
+        restored.setCurrentProgram (0);
         expect (std::abs (restored.value (bbm::ids::drumPunch) - 0.65f) < 0.02f, "drum state survives reload");
         expect (std::abs (restored.value (bbm::ids::sampleDust) - 0.4f) < 0.02f, "sample state survives reload");
         expect (std::abs (restored.value (bbm::ids::bassWeight) - 0.55f) < 0.02f, "bass state survives reload");

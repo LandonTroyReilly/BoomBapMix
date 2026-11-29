@@ -35,13 +35,13 @@ public:
         title.setTitle ("BoomBap Transformer");
         addAndMakeVisible (title);
 
-        for (int i = 0; i < processor.getNumPrograms(); ++i)
+        for (int i = 0; i < processor.getFactoryPresetCount(); ++i)
             preset.addItem (processor.getProgramName (i), i + 1);
-        preset.setSelectedId (processor.getCurrentProgram() + 1, juce::dontSendNotification);
+        preset.setSelectedId (processor.getFactoryPresetIndex() + 1, juce::dontSendNotification);
         preset.onChange = [this]
         {
             if (preset.getSelectedId() > 0)
-                processor.setCurrentProgram (preset.getSelectedId() - 1);
+                processor.loadFactoryPreset (preset.getSelectedId() - 1);
         };
         preset.setJustificationType (juce::Justification::centredLeft);
         preset.setColour (juce::ComboBox::textColourId, bbm::theme::ink());
@@ -96,8 +96,8 @@ public:
     void paint (juce::Graphics& g) override
     {
         bbm::chassis::paintPlate (g, getLocalBounds());
-        bbm::chassis::paintCard (g, leftCard, bbm::theme::lemon());
-        bbm::chassis::paintCard (g, rightCard, bbm::theme::cobalt());
+        bbm::chassis::paintCard (g, leftCard, bbm::theme::lemon(), false);
+        bbm::chassis::paintCard (g, rightCard, bbm::theme::cobalt(), false);
 
         auto paintMeter = [&g] (juce::Rectangle<int> area, float amount, const juce::String& name)
         {
@@ -148,8 +148,8 @@ public:
         leftCard = face.removeFromLeft ((face.getWidth() - gap) / 2).reduced (4, 0);
         rightCard = face.removeFromRight (leftCard.getWidth()).reduced (4, 0);
         ms.setBounds (face.withSizeKeepingCentre (64, 32));
-        layoutChannel (0, leftCard.reduced (8, 6));
-        layoutChannel (1, rightCard.reduced (8, 6));
+        layoutChannel (0, leftCard.reduced (14, 12));
+        layoutChannel (1, rightCard.reduced (14, 12));
     }
 
 private:
@@ -169,6 +169,7 @@ private:
         auto& channel = channels[(size_t) index];
         addAndMakeVisible (channel.name);
         channel.name.setJustificationType (juce::Justification::centredLeft);
+        channel.name.setMinimumHorizontalScale (0.7f);
         channel.name.setFont (juce::Font (juce::FontOptions (16.f)));
         channel.name.setColour (juce::Label::textColourId, bbm::theme::ink());
 
@@ -236,7 +237,7 @@ private:
     void layoutChannel (int index, juce::Rectangle<int> area)
     {
         auto& channel = channels[(size_t) index];
-        channel.name.setBounds (area.removeFromTop (22).reduced (4, 0));
+        channel.name.setBounds (area.removeFromTop (26).reduced (8, 2));
         const int knob = 84;
         const int readout = 22;
         const int buttonH = 26;
@@ -282,7 +283,7 @@ private:
 
     void timerCallback() override
     {
-        const int program = processor.getCurrentProgram();
+        const int program = processor.getFactoryPresetIndex();
         if (preset.getSelectedId() != program + 1)
             preset.setSelectedId (program + 1, juce::dontSendNotification);
         detail.setText (processor.getProgramDetail (program), juce::dontSendNotification);

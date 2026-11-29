@@ -26,11 +26,15 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
-    int getNumPrograms() override;
-    int getCurrentProgram() override;
-    void setCurrentProgram (int index) override;
+    // One host program. Factory presets stay in the plugin, so a project reload
+    // cannot write a factory preset back over the saved knobs.
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
     const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
+    int getFactoryPresetIndex() const noexcept { return currentProgram; }
+    void loadFactoryPreset (int index);
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;

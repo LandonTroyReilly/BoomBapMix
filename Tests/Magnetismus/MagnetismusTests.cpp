@@ -138,8 +138,17 @@ int main()
     {
         BoomBapMagnetismusAudioProcessor p;
         expect (p.getProgramName (1).contains ("Nickel"), "program 1 is the nickel snare edge");
-        p.setCurrentProgram (1);
+        p.loadFactoryPreset (1);
         expect (p.apvts.getRawParameterValue ("mg.intensity")->load() > 0.f, "the nickel program turns flux on");
+        setRaw (p, "mg.threshold", -8.f);
+        juce::MemoryBlock state;
+        p.getStateInformation (state);
+        BoomBapMagnetismusAudioProcessor restored;
+        restored.setStateInformation (state.getData(), (int) state.getSize());
+        restored.setCurrentProgram (0);
+        expect (restored.getFactoryPresetIndex() == 1, "the saved preset name comes back");
+        expect (std::abs (restored.apvts.getRawParameterValue ("mg.threshold")->load() + 8.f) < 0.05f,
+                "a saved magnetismus setting survives the host program change");
     }
 
     if (failures == 0)

@@ -545,15 +545,6 @@ void BoomBapMixAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     meters.cpu.store (bufferMs > 0.0 ? (float) (elapsedMs / bufferMs) : 0.f);
 }
 
-int BoomBapMixAudioProcessor::getNumPrograms()
-{
-    return (int) bbm::factoryPresets().size();
-}
-
-int BoomBapMixAudioProcessor::getCurrentProgram() { return currentProgram; }
-
-void BoomBapMixAudioProcessor::setCurrentProgram (int index) { applyFactoryPreset (index); }
-
 const juce::String BoomBapMixAudioProcessor::getProgramName (int index)
 {
     const auto& presets = bbm::factoryPresets();

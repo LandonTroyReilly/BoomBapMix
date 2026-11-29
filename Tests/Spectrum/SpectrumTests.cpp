@@ -135,6 +135,22 @@ int main()
         expect (toneDb > frame.left[away] + 12.f, "1 kHz rises on the spectrum");
     }
 
+    {
+        BoomBapSpectrumAudioProcessor p;
+        expect (p.getNumPrograms() == 1, "the host sees one program so a project recall keeps the knobs");
+        if (auto* parameter = dynamic_cast<juce::RangedAudioParameter*> (p.apvts.getParameter ("sp.output")))
+            parameter->setValueNotifyingHost (parameter->convertTo0to1 (-4.f));
+        p.loadFactoryPreset (2);
+        juce::MemoryBlock state;
+        p.getStateInformation (state);
+        BoomBapSpectrumAudioProcessor restored;
+        restored.setStateInformation (state.getData(), (int) state.getSize());
+        restored.setCurrentProgram (0);
+        expect (restored.getFactoryPresetIndex() == 2, "the saved preset name comes back");
+        expect (std::abs (restored.apvts.getRawParameterValue ("sp.output")->load() + 4.f) < 0.05f,
+                "a saved spectrum setting survives the host program change");
+    }
+
     if (failures == 0)
         std::cout << "ALL SPECTRUM TESTS PASSED\n";
     return failures == 0 ? 0 : 1;

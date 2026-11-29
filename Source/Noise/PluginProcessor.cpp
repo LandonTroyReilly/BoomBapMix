@@ -361,14 +361,14 @@ void BoomBapNoiseAudioProcessor::setRaw (const char* id, float raw)
         parameter->setValueNotifyingHost (parameter->convertTo0to1 (raw));
 }
 
-int BoomBapNoiseAudioProcessor::getNumPrograms()
+int BoomBapNoiseAudioProcessor::getFactoryPresetCount() const
 {
     return (int) (sizeof (presets) / sizeof (presets[0]));
 }
 
-void BoomBapNoiseAudioProcessor::setCurrentProgram (int index)
+void BoomBapNoiseAudioProcessor::loadFactoryPreset (int index)
 {
-    program = std::clamp (index, 0, getNumPrograms() - 1);
+    program = std::clamp (index, 0, getFactoryPresetCount() - 1);
     const NoisePreset& preset = presets[program];
     for (int i = 0; i < layerCount; ++i)
     {
@@ -385,20 +385,29 @@ void BoomBapNoiseAudioProcessor::setCurrentProgram (int index)
 
 const juce::String BoomBapNoiseAudioProcessor::getProgramName (int index)
 {
-    if (index < 0 || index >= getNumPrograms())
+    if (index < 0 || index >= getFactoryPresetCount())
         return {};
     return presets[index].name;
 }
 
 void BoomBapNoiseAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    if (auto xml = apvts.copyState().createXml())
+    auto state = apvts.copyState();
+    state.setProperty ("program", program, nullptr);
+    if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
 
 void BoomBapNoiseAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
-        apvts.replaceState (juce::ValueTree::fromXml (*xml));
+    {
+        auto state = juce::ValueTree::fromXml (*xml);
+        if (state.isValid())
+        {
+            program = juce::jlimit (0, getFactoryPresetCount() - 1, (int) state.getProperty ("program", program));
+            apvts.replaceState (state);
+        }
+    }
     appliedSeed = -1;
 }

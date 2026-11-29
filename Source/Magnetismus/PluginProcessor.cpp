@@ -89,9 +89,9 @@ void BoomBapMagnetismusAudioProcessor::setRaw (const char* id, float raw)
         parameter->setValueNotifyingHost (parameter->convertTo0to1 (raw));
 }
 
-void BoomBapMagnetismusAudioProcessor::setCurrentProgram (int index)
+void BoomBapMagnetismusAudioProcessor::loadFactoryPreset (int index)
 {
-    program = std::clamp (index, 0, getNumPrograms() - 1);
+    program = std::clamp (index, 0, getFactoryPresetCount() - 1);
     setRaw ("mg.threshold", 0.f);
     setRaw ("mg.ratio", 2.f);
     setRaw ("mg.timing", 0.f);
@@ -148,7 +148,7 @@ void BoomBapMagnetismusAudioProcessor::setCurrentProgram (int index)
 
 const juce::String BoomBapMagnetismusAudioProcessor::getProgramName (int index)
 {
-    if (index < 0 || index >= getNumPrograms())
+    if (index < 0 || index >= getFactoryPresetCount())
         return {};
     return programNames[index];
 }
@@ -290,12 +290,21 @@ void BoomBapMagnetismusAudioProcessor::processBlock (juce::AudioBuffer<float>& b
 
 void BoomBapMagnetismusAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    if (auto xml = apvts.copyState().createXml())
+    auto state = apvts.copyState();
+    state.setProperty ("program", program, nullptr);
+    if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
 
 void BoomBapMagnetismusAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
-        apvts.replaceState (juce::ValueTree::fromXml (*xml));
+    {
+        auto state = juce::ValueTree::fromXml (*xml);
+        if (state.isValid())
+        {
+            program = juce::jlimit (0, getFactoryPresetCount() - 1, (int) state.getProperty ("program", program));
+            apvts.replaceState (state);
+        }
+    }
 }

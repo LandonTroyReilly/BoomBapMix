@@ -25,9 +25,12 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
-    int getNumPrograms() override;
-    int getCurrentProgram() override { return program; }
-    void setCurrentProgram (int index) override;
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    int getFactoryPresetCount() const;
+    int getFactoryPresetIndex() const noexcept { return program; }
+    void loadFactoryPreset (int index);
     const juce::String getProgramName (int index) override;
     const juce::String getProgramDetail (int index) const;
     void changeProgramName (int, const juce::String&) override {}

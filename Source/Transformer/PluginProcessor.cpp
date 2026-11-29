@@ -315,14 +315,14 @@ void TransformerAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
     outPeak.store (outMax);
 }
 
-int TransformerAudioProcessor::getNumPrograms()
+int TransformerAudioProcessor::getFactoryPresetCount() const
 {
     return (int) (sizeof (presets) / sizeof (presets[0]));
 }
 
 const juce::String TransformerAudioProcessor::getProgramName (int index)
 {
-    if (index < 0 || index >= getNumPrograms())
+    if (index < 0 || index >= getFactoryPresetCount())
         return {};
     return presets[index].name;
 }
@@ -398,9 +398,9 @@ void TransformerAudioProcessor::mirrorLinkedChannels()
     linking = false;
 }
 
-void TransformerAudioProcessor::setCurrentProgram (int index)
+void TransformerAudioProcessor::loadFactoryPreset (int index)
 {
-    if (index < 0 || index >= getNumPrograms())
+    if (index < 0 || index >= getFactoryPresetCount())
         return;
 
     program = index;

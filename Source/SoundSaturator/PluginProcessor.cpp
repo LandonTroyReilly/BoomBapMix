@@ -96,17 +96,7 @@ void SoundSaturatorAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
         setLatencySamples (latency);
 }
 
-int SoundSaturatorAudioProcessor::getNumPrograms()
-{
-    return kFactoryPresetCount;
-}
-
-int SoundSaturatorAudioProcessor::getCurrentProgram()
-{
-    return currentProgram;
-}
-
-void SoundSaturatorAudioProcessor::setCurrentProgram (int index)
+void SoundSaturatorAudioProcessor::loadFactoryPreset (int index)
 {
     applyPreset (index);
 }

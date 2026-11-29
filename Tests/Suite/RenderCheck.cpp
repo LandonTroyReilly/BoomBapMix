@@ -275,6 +275,31 @@ int main (int argc, char* argv[])
                           + ", mix " + std::to_string (echo.apvts.getRawParameterValue ("mix")->load()) + ")");
     }
 
+    auto recallKeeps = [&check] (boombap::BoomBapProcessor& processor, const char* id, float raw, const char* name)
+    {
+        check.expect (processor.getNumPrograms() == 1, std::string (name) + " publishes one host program");
+        if (auto* parameter = processor.apvts.getParameter (id))
+            parameter->setValueNotifyingHost (parameter->convertTo0to1 (raw));
+        juce::MemoryBlock state;
+        processor.getStateInformation (state);
+        const int savedPreset = processor.getFactoryPresetIndex();
+        std::unique_ptr<boombap::BoomBapProcessor> restored;
+        if (dynamic_cast<boombap::LowEndProcessor*> (&processor) != nullptr)
+            restored = std::make_unique<boombap::LowEndProcessor>();
+        else if (dynamic_cast<boombap::LofiProcessor*> (&processor) != nullptr)
+            restored = std::make_unique<boombap::LofiProcessor>();
+        else
+            restored = std::make_unique<boombap::EchoProcessor>();
+        restored->setStateInformation (state.getData(), (int) state.getSize());
+        restored->setCurrentProgram (0);
+        const float value = restored->apvts.getRawParameterValue (id)->load();
+        check.expect (std::abs (value - raw) < 0.05f, std::string (name) + " keeps a saved knob");
+        check.expect (restored->getFactoryPresetIndex() == savedPreset, std::string (name) + " keeps the saved preset");
+    };
+    recallKeeps (lowEnd, "cutoff", 73.f, "Low End");
+    recallKeeps (lofi, "wow", 0.4f, "Lo-fi");
+    recallKeeps (echo, "feedback", 0.12f, "Echo");
+
     expectFinitePresets (check, lowEnd, "Low End");
     expectFinitePresets (check, lofi, "Lo-fi");
     expectFinitePresets (check, echo, "Echo");

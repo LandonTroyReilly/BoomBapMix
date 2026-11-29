@@ -8,7 +8,7 @@ build="${BOOMBAP_BUILD_DIR:-$root/build/macos-arm64}"
 stage="$build/installer/payload"
 pkgs="$build/installer/packages"
 dist="$build/installer/distribution.xml"
-out="$build/installer/BoomBapEffects-1.1.7-macOS.pkg"
+out="$build/installer/BoomBapEffects-1.1.8-macOS.pkg"
 install_to="/Library/Audio/Plug-Ins/VST3"
 
 rm -rf "$stage" "$pkgs" "$dist"
@@ -28,7 +28,7 @@ add_pkg() {
     pkgbuild \
         --root "$payload" \
         --identifier "com.landonreilly.plugins.$id" \
-        --version "1.1.7" \
+        --version "1.1.8" \
         --install-location "$install_to" \
         "$pkgs/$id.pkg"
 }
@@ -53,7 +53,7 @@ add_boombap() {
     pkgbuild \
         --root "$payload" \
         --identifier "com.landonreilly.plugins.boombap" \
-        --version "1.1.7" \
+        --version "1.1.8" \
         --install-location "$install_to" \
         "$pkgs/$id.pkg"
 }
@@ -124,14 +124,14 @@ pkgbuild \
     --root "$stage/cleanup" \
     --scripts "$cleanup_scripts" \
     --identifier "com.landonreilly.plugins.cleanup" \
-    --version "1.1.7" \
+    --version "1.1.8" \
     --install-location "/private/tmp/landonreilly-plugins-cleanup" \
     "$pkgs/cleanup.pkg"
 
 cat > "$dist" <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-    <title>Boom Bap Effects 1.1.7</title>
+    <title>Boom Bap Effects 1.1.8</title>
     <organization>Landon Reilly</organization>
     <domains enable_localSystem="true"/>
     <options customize="always" require-scripts="false" hostArchitectures="arm64"/>
@@ -169,14 +169,14 @@ cat > "$dist" <<'EOF'
     <choice id="cleanup" title="Remove retired plugins" start_selected="true" visible="false">
         <pkg-ref id="com.landonreilly.plugins.cleanup"/>
     </choice>
-    <pkg-ref id="com.landonreilly.plugins.mix" version="1.1.7">mix.pkg</pkg-ref>
-    <pkg-ref id="com.landonreilly.plugins.spectrum" version="1.1.7">spectrum.pkg</pkg-ref>
-    <pkg-ref id="com.landonreilly.plugins.noise" version="1.1.7">noise.pkg</pkg-ref>
-    <pkg-ref id="com.landonreilly.plugins.magnetismus" version="1.1.7">magnetismus.pkg</pkg-ref>
-    <pkg-ref id="com.landonreilly.plugins.transformer" version="1.1.7">transformer.pkg</pkg-ref>
-    <pkg-ref id="com.landonreilly.plugins.boombap" version="1.1.7">boombap.pkg</pkg-ref>
-    <pkg-ref id="com.landonreilly.plugins.saturator" version="1.1.7">saturator.pkg</pkg-ref>
-    <pkg-ref id="com.landonreilly.plugins.cleanup" version="1.1.7">cleanup.pkg</pkg-ref>
+    <pkg-ref id="com.landonreilly.plugins.mix" version="1.1.8">mix.pkg</pkg-ref>
+    <pkg-ref id="com.landonreilly.plugins.spectrum" version="1.1.8">spectrum.pkg</pkg-ref>
+    <pkg-ref id="com.landonreilly.plugins.noise" version="1.1.8">noise.pkg</pkg-ref>
+    <pkg-ref id="com.landonreilly.plugins.magnetismus" version="1.1.8">magnetismus.pkg</pkg-ref>
+    <pkg-ref id="com.landonreilly.plugins.transformer" version="1.1.8">transformer.pkg</pkg-ref>
+    <pkg-ref id="com.landonreilly.plugins.boombap" version="1.1.8">boombap.pkg</pkg-ref>
+    <pkg-ref id="com.landonreilly.plugins.saturator" version="1.1.8">saturator.pkg</pkg-ref>
+    <pkg-ref id="com.landonreilly.plugins.cleanup" version="1.1.8">cleanup.pkg</pkg-ref>
 </installer-gui-script>
 EOF
 

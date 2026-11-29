@@ -28,13 +28,13 @@ public:
         note.setColour (juce::Label::textColourId, bbm::theme::muted());
         addAndMakeVisible (note);
 
-        for (int i = 0; i < processor.getNumPrograms(); ++i)
+        for (int i = 0; i < processor.getFactoryPresetCount(); ++i)
             preset.addItem (processor.getProgramName (i), i + 1);
-        preset.setSelectedItemIndex (processor.getCurrentProgram(), juce::dontSendNotification);
+        preset.setSelectedItemIndex (processor.getFactoryPresetIndex(), juce::dontSendNotification);
         preset.setJustificationType (juce::Justification::centredLeft);
         preset.setColour (juce::ComboBox::textColourId, bbm::theme::ink());
         preset.setColour (juce::ComboBox::backgroundColourId, bbm::theme::raised());
-        preset.onChange = [this] { processor.setCurrentProgram (preset.getSelectedItemIndex()); };
+        preset.onChange = [this] { processor.loadFactoryPreset (preset.getSelectedItemIndex()); };
         addAndMakeVisible (preset);
 
         auto setupKnob = [this] (juce::Slider& slider, juce::Label& label, const juce::String& name, const char* id)
@@ -245,8 +245,8 @@ private:
         eisen.setToggleState (flux == 2, juce::dontSendNotification);
         kobalt.setToggleState (flux == 1, juce::dontSendNotification);
         nickel.setToggleState (flux == 0, juce::dontSendNotification);
-        if (preset.getSelectedItemIndex() != processor.getCurrentProgram())
-            preset.setSelectedItemIndex (processor.getCurrentProgram(), juce::dontSendNotification);
+        if (preset.getSelectedItemIndex() != processor.getFactoryPresetIndex())
+            preset.setSelectedItemIndex (processor.getFactoryPresetIndex(), juce::dontSendNotification);
         repaint();
     }
 

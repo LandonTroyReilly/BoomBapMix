@@ -71,18 +71,18 @@ SoundSaturatorAudioProcessorEditor::SoundSaturatorAudioProcessorEditor (SoundSat
     presetBox.setColour (juce::ComboBox::textColourId, kInk);
     presetBox.setColour (juce::ComboBox::backgroundColourId, kCard);
     presetBox.setColour (juce::ComboBox::outlineColourId, kInk);
-    presetBox.setTooltip (kFactoryPresets[processor.getCurrentProgram()].detail);
+    presetBox.setTooltip (kFactoryPresets[processor.getFactoryPresetIndex()].detail);
     presetBox.onChange = [this]
     {
         const int id = presetBox.getSelectedId();
         if (id > 0)
-            processor.setCurrentProgram (id - 1);
-        if (const int program = processor.getCurrentProgram(); program >= 0 && program < kFactoryPresetCount)
+            processor.loadFactoryPreset (id - 1);
+        if (const int program = processor.getFactoryPresetIndex(); program >= 0 && program < kFactoryPresetCount)
             presetBox.setTooltip (kFactoryPresets[program].detail);
         syncFromParameters();
     };
     surface.addAndMakeVisible (presetBox);
-    presetBox.setSelectedId (processor.getCurrentProgram() + 1, juce::dontSendNotification);
+    presetBox.setSelectedId (processor.getFactoryPresetIndex() + 1, juce::dontSendNotification);
 
     globalBypass.getProperties().set ("kind", "bypass");
     globalBypass.getProperties().set ("accent", kBrass.toString());
@@ -754,7 +754,7 @@ void SoundSaturatorAudioProcessorEditor::timerCallback()
     }
     if (! presetBox.isPopupActive())
     {
-        const int wanted = processor.getCurrentProgram() + 1;
+        const int wanted = processor.getFactoryPresetIndex() + 1;
         if (presetBox.getSelectedId() != wanted)
             presetBox.setSelectedId (wanted, juce::dontSendNotification);
     }

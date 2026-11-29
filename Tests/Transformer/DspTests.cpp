@@ -500,6 +500,7 @@ int main()
         processor.getStateInformation (block);
         TransformerAudioProcessor restored;
         restored.setStateInformation (block.getData(), (int) block.getSize());
+        restored.setCurrentProgram (0);
         expect (std::abs (restored.apvts.getRawParameterValue ("xfm.a.gainDb")->load() - 7.5f) < 0.02f,
                 "state recalls gain");
         expect (restored.apvts.getRawParameterValue ("xfm.ms.enabled")->load() >= 0.5f, "state recalls routing");
@@ -514,25 +515,26 @@ int main()
         TransformerAudioProcessor processor;
         auto findPreset = [&processor] (const juce::String& name)
         {
-            for (int i = 0; i < processor.getNumPrograms(); ++i)
+            for (int i = 0; i < processor.getFactoryPresetCount(); ++i)
                 if (processor.getProgramName (i) == name)
                     return i;
             return -1;
         };
         expect (processor.getProgramName (0) == "Clean Route", "clean preset name");
-        expect (processor.getNumPrograms() >= 16, "the bank covers the stage combinations");
+        expect (processor.getFactoryPresetCount() >= 16, "the bank covers the stage combinations");
+        expect (processor.getNumPrograms() == 1, "the host sees one program so a project recall keeps the knobs");
         const int sat = findPreset ("Sat");
-        processor.setCurrentProgram (sat);
-        expect (processor.getCurrentProgram() == sat, "preset name follows the index");
+        processor.loadFactoryPreset (sat);
+        expect (processor.getFactoryPresetIndex() == sat, "preset name follows the index");
         expect (processor.apvts.getRawParameterValue ("xfm.a.sat.enabled")->load() >= 0.5f, "Sat enables Sat");
         expect (processor.apvts.getRawParameterValue ("xfm.a.sat.even")->load() < 0.5f, "Sat leaves Even off");
         expect (processor.apvts.getRawParameterValue ("xfm.a.tx.drive")->load() < 0.12f, "Sat does not drive the transformer hard");
         const int air = findPreset ("Class A Air");
-        processor.setCurrentProgram (air);
+        processor.loadFactoryPreset (air);
         expect (processor.apvts.getRawParameterValue ("xfm.a.blend")->load() < 0.01f, "Class A Air keeps the harmonic blend dry");
         expect (processor.apvts.getRawParameterValue ("xfm.a.classA.enabled")->load() >= 0.5f, "Class A Air enables Class A");
         const int full = findPreset ("Full Gentle");
-        processor.setCurrentProgram (full);
+        processor.loadFactoryPreset (full);
         expect (processor.apvts.getRawParameterValue ("xfm.a.tx.drive")->load() <= 0.05f, "the full preset stays at a low drive");
         expect (processor.apvts.getRawParameterValue ("xfm.a.sat.even")->load() >= 0.5f, "the full preset includes Even");
         expect (processor.apvts.getRawParameterValue ("xfm.a.ge.enabled")->load() >= 0.5f, "the full preset includes Ge");

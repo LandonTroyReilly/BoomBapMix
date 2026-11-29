@@ -53,13 +53,13 @@ public:
         title.setMinimumHorizontalScale (0.6f);
         addAndMakeVisible (title);
         addAndMakeVisible (updateBadge);
-        for (int i = 0; i < processor.getNumPrograms(); ++i)
+        for (int i = 0; i < processor.getFactoryPresetCount(); ++i)
             preset.addItem (processor.getProgramName (i), i + 1);
-        preset.setSelectedItemIndex (processor.getCurrentProgram(), juce::dontSendNotification);
+        preset.setSelectedItemIndex (processor.getFactoryPresetIndex(), juce::dontSendNotification);
         preset.setJustificationType (juce::Justification::centredLeft);
         preset.setColour (juce::ComboBox::textColourId, bbm::theme::ink());
         preset.setColour (juce::ComboBox::backgroundColourId, bbm::theme::raised());
-        preset.onChange = [this] { processor.setCurrentProgram (preset.getSelectedItemIndex()); };
+        preset.onChange = [this] { processor.loadFactoryPreset (preset.getSelectedItemIndex()); };
         addAndMakeVisible (preset);
         if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (processor.apvts.getParameter ("sp.listen")))
             listen.addItemList (choice->choices, 1);

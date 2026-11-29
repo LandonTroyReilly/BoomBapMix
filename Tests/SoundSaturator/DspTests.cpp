@@ -603,7 +603,7 @@ void testFactoryPresets()
     EXPECT (std::strcmp (kFactoryPresets[0].name, "Init") == 0);
     EXPECT (std::strcmp (kFactoryPresets[kDefaultFactoryPreset].name, "Boom Bap Glue") == 0);
     SoundSaturatorAudioProcessor opened;
-    EXPECT (opened.getCurrentProgram() == kDefaultFactoryPreset);
+    EXPECT (opened.getFactoryPresetIndex() == kDefaultFactoryPreset);
     EXPECT (std::abs (rawOf (opened, ids::tapeDrive) - 2.0f) <= 0.02f);
     EXPECT (std::abs (rawOf (opened, ids::tapeBody) - 0.5f) <= 0.02f);
     EXPECT (std::abs (rawOf (opened, ids::finalOutput) + 1.5f) <= 0.02f);
@@ -647,8 +647,8 @@ void testFactoryPresets()
     setParam (processor, ids::chainOrder, 18.0f);
     for (int i = 0; i < kFactoryPresetCount; ++i)
     {
-        processor.setCurrentProgram (i);
-        EXPECT (processor.getCurrentProgram() == i);
+        processor.loadFactoryPreset (i);
+        EXPECT (processor.getFactoryPresetIndex() == i);
         EXPECT (processor.getProgramName (i) == juce::String (kFactoryPresets[i].name));
 
         const FactoryPreset& preset = kFactoryPresets[i];
@@ -706,7 +706,7 @@ void testFactoryPresets()
 
     SoundSaturatorAudioProcessor neutral;
     neutral.prepareToPlay (48000.0, 256);
-    neutral.setCurrentProgram (0);
+    neutral.loadFactoryPreset (0);
     const int delay = neutral.getLatencySamples();
     juce::AudioBuffer<float> impulse (2, delay + 8);
     impulse.clear();
@@ -717,7 +717,7 @@ void testFactoryPresets()
 
     SoundSaturatorAudioProcessor driven;
     driven.prepareToPlay (48000.0, 256);
-    driven.setCurrentProgram (sp);
+    driven.loadFactoryPreset (sp);
     juce::AudioBuffer<float> tone (2, 4096);
     juce::AudioBuffer<float> plain (2, 4096);
     for (int i = 0; i < tone.getNumSamples(); ++i)
@@ -729,7 +729,7 @@ void testFactoryPresets()
         plain.setSample (1, i, sample);
     }
     SoundSaturatorAudioProcessor untouched;
-    untouched.setCurrentProgram (0);
+    untouched.loadFactoryPreset (0);
     untouched.prepareToPlay (48000.0, 256);
     processAll (untouched, plain);
     processAll (driven, tone);
@@ -746,9 +746,28 @@ void testFactoryPresets()
     driven.getStateInformation (state);
     SoundSaturatorAudioProcessor recalled;
     recalled.setStateInformation (state.getData(), (int) state.getSize());
-    EXPECT (recalled.getCurrentProgram() == sp);
+    EXPECT (recalled.getFactoryPresetIndex() == sp);
     EXPECT (std::abs (rawOf (recalled, ids::transformerDrive) - rawOf (driven, ids::transformerDrive)) <= 0.02f);
     EXPECT (std::abs (rawOf (recalled, ids::tapeDrive) - rawOf (driven, ids::tapeDrive)) <= 0.02f);
+}
+
+void testProjectRecallKeepsEdits()
+{
+    SoundSaturatorAudioProcessor processor;
+    EXPECT (processor.getNumPrograms() == 1);
+    EXPECT (processor.getCurrentProgram() == 0);
+    setParam (processor, ids::tapeDrive, 9.0f);
+    setParam (processor, ids::tapeBody, 2.5f);
+
+    juce::MemoryBlock state;
+    processor.getStateInformation (state);
+    SoundSaturatorAudioProcessor restored;
+    restored.setStateInformation (state.getData(), (int) state.getSize());
+    restored.setCurrentProgram (0);
+    restored.setCurrentProgram (restored.getFactoryPresetIndex());
+
+    EXPECT (std::abs (rawOf (restored, ids::tapeDrive) - 9.0f) <= 0.02f);
+    EXPECT (std::abs (rawOf (restored, ids::tapeBody) - 2.5f) <= 0.02f);
 }
 
 double bufferEnergy (const juce::AudioBuffer<float>& buffer, int start)
@@ -885,7 +904,7 @@ void testUiZoom()
 void testProcessorLatency()
 {
     SoundSaturatorAudioProcessor processor;
-    processor.setCurrentProgram (0);
+    processor.loadFactoryPreset (0);
     processor.prepareToPlay (48000.0, 128);
     const auto info = processor.getOversamplingLatencies();
     std::printf ("Oversampling latency  2x=%d 4x=%d 8x=%d shared=%d reported=%d\n",
@@ -924,7 +943,7 @@ void testProcessorLatency()
 void testNeutralAndMix()
 {
     SoundSaturatorAudioProcessor neutral;
-    neutral.setCurrentProgram (0);
+    neutral.loadFactoryPreset (0);
     neutral.prepareToPlay (48000.0, 256);
     const int delay = neutral.getLatencySamples();
     const int length = delay + 64;
@@ -947,7 +966,7 @@ void testNeutralAndMix()
     }
 
     SoundSaturatorAudioProcessor mixed;
-    mixed.setCurrentProgram (0);
+    mixed.loadFactoryPreset (0);
     setParam (mixed, ids::fluxBypass, 0.0f);
     setParam (mixed, ids::fluxIntensity, 1.0f);
     setParam (mixed, ids::magneticDrive, 12.0f);
@@ -981,7 +1000,7 @@ void testNeutralAndMix()
 void testRobustness()
 {
     SoundSaturatorAudioProcessor silent;
-    silent.setCurrentProgram (0);
+    silent.loadFactoryPreset (0);
     silent.prepareToPlay (48000.0, 128);
     juce::AudioBuffer<float> zeros (2, 2048);
     zeros.clear();
@@ -1027,7 +1046,7 @@ void testRobustness()
     EXPECT (anyEnergy);
 
     SoundSaturatorAudioProcessor chunked;
-    chunked.setCurrentProgram (0);
+    chunked.loadFactoryPreset (0);
     chunked.prepareToPlay (48000.0, 128);
     const int delay = chunked.getLatencySamples();
     juce::AudioBuffer<float> big (2, std::max (3000, delay + 16));
@@ -1064,6 +1083,7 @@ int main()
     testTransformer();
     testTransformerPunch();
     testFactoryPresets();
+    testProjectRecallKeepsEdits();
     testChainOrder();
     testUiZoom();
     testProcessorLatency();

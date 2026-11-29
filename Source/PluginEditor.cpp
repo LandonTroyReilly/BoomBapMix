@@ -65,7 +65,7 @@ MixChrome chromeFor (juce::Rectangle<int> bounds)
     MixChrome chrome;
     const int height = juce::jmax (1, bounds.getHeight());
     int pad = 16;
-    int headerH = 104;
+    int headerH = 118;
     int modesH = 44;
     int descH = 22;
     int masterH = 196;
@@ -87,7 +87,7 @@ MixChrome chromeFor (juce::Rectangle<int> bounds)
         };
         shrink (masterH, 132);
         shrink (meterH, 48);
-        shrink (headerH, 88);
+        shrink (headerH, 100);
         shrink (modesH, 34);
         shrink (pad, 8);
         knobsH = height - (pad + headerH + modesH + descH + masterH + meterH + footerH);
@@ -115,11 +115,16 @@ struct HeaderBand
 HeaderBand headerBand (juce::Rectangle<int> header)
 {
     HeaderBand band;
-    auto top = header.removeFromTop (juce::jmin (52, header.getHeight()));
-    const int rowH = juce::jmin (32, juce::jmax (24, top.getHeight() - 4));
-    band.controls = { top.getX() + 16, top.getY() + 2, juce::jmax (0, top.getWidth() - 32), rowH };
-    band.title = { band.controls.getX(), band.controls.getY(), 168, rowH };
-    band.subtitle = { band.controls.getX() + 2, band.controls.getBottom(), 168, juce::jmax (0, top.getBottom() - band.controls.getBottom()) };
+    auto top = header.removeFromTop (juce::jmin (76, header.getHeight()));
+    const int rowH = 32;
+    const int insetX = 26;
+    const int insetY = 20;
+    band.controls = { top.getX() + insetX, top.getY() + insetY,
+                      juce::jmax (0, top.getWidth() - insetX * 2),
+                      juce::jmin (rowH, juce::jmax (0, top.getHeight() - insetY)) };
+    band.title = { band.controls.getX(), band.controls.getY(), 168, band.controls.getHeight() };
+    band.subtitle = { band.controls.getX() + 2, band.controls.getBottom() + 1, 180,
+                      juce::jmax (0, top.getBottom() - band.controls.getBottom() - 1) };
     return band;
 }
 
@@ -495,7 +500,7 @@ void BoomBapMixAudioProcessorEditor::layoutControls()
     const auto chrome = chromeFor (getLocalBounds());
     auto header = chrome.header;
     const auto band = headerBand (header);
-    header.removeFromTop (juce::jmin (52, header.getHeight()));
+    header.removeFromTop (juce::jmin (76, header.getHeight()));
     helpButton.setVisible (false);
     suggestButton.setVisible (false);
     activeLabel.setVisible (false);
@@ -526,7 +531,7 @@ void BoomBapMixAudioProcessorEditor::layoutControls()
         updateBadge.setBounds (badgeX, band.controls.getY(), badgeW, band.controls.getHeight());
     else
         updateBadge.setBounds (band.subtitle.getRight() + 8, band.subtitle.getY(), badgeW, juce::jmax (22, band.subtitle.getHeight()));
-    presets.setBounds (header.reduced (16, 6));
+    presets.setBounds (header.reduced (26, 4));
     presets.toFront (false);
 
     auto modes = chrome.modes;
