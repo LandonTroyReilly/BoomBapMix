@@ -59,7 +59,12 @@ public:
             button->setWantsKeyboardFocus (true);
             addAndMakeVisible (*button);
         }
-        link.setTooltip ("Copy a knob or switch you move onto the other channel. Host automation still writes one parameter.");
+        link.setTooltip ("Link the two channels. Turning it on copies Channel 1 onto Channel 2, then every move follows on the other side.");
+        link.onClick = [this]
+        {
+            if (processor.apvts.getRawParameterValue ("xfm.link.enabled")->load() >= 0.5f)
+                processor.mirrorLinkedChannels();
+        };
         ms.setTooltip ("Process mid and side instead of left and right. Class A stays after the decode, on the real left and right.");
         ms.getProperties().set ("lamp", "amber");
         stepped.setTooltip ("Snap your own knob moves to the 41 hardware detents. Automation stays smooth.");
@@ -173,7 +178,11 @@ private:
             addAndMakeVisible (*buttons[i]);
             buttonAttachments.push_back (std::make_unique<ButtonAttachment> (processor.apvts, channelId (index, leaves[i]), *buttons[i]));
             const auto id = channelId (index, leaves[i]);
-            buttons[i]->onClick = [this, id] { gesture (id); };
+            auto* button = buttons[i];
+            button->onClick = [this, id, button]
+            {
+                processor.applyUiGesture (id, button->getToggleState() ? 1.0f : 0.0f);
+            };
         }
         channel.on.setTooltip ("Channel in. Off bypasses the whole channel, including Class A.");
         channel.tx.setTooltip ("TX Drive in. Low-end harmonics and the 30 Hz bump, with the level held steady.");
@@ -215,7 +224,10 @@ private:
         addAndMakeVisible (label);
         const auto id = channelId (index, leaf);
         sliderAttachments.push_back (std::make_unique<SliderAttachment> (processor.apvts, id, slider));
-        slider.onDragEnd = [this, id] { gesture (id); };
+        slider.onValueChange = [this, id, &slider]
+        {
+            processor.applyUiGesture (id, (float) slider.getValue());
+        };
     }
 
     void layoutChannel (int index, juce::Rectangle<int> area)
@@ -256,12 +268,6 @@ private:
         const double interval = snap ? 1.0 / 40.0 : 0.0;
         channels[0].drive.setRange (0.0, 1.0, interval);
         channels[1].drive.setRange (0.0, 1.0, interval);
-    }
-
-    void gesture (const juce::String& id)
-    {
-        if (auto* value = processor.apvts.getRawParameterValue (id))
-            processor.applyUiGesture (id, value->load());
     }
 
     void timerCallback() override

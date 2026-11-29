@@ -546,6 +546,11 @@ int main()
         processor.applyUiGesture ("xfm.a.gainDb", 6.f);
         expect (std::abs (processor.apvts.getRawParameterValue ("xfm.b.gainDb")->load() - 6.f) < 0.05f,
                 "link copies a user gesture");
+        setRaw (processor, "xfm.a.tx.drive", 0.4f);
+        setRaw (processor, "xfm.b.tx.drive", 0.05f);
+        processor.mirrorLinkedChannels();
+        expect (std::abs (processor.apvts.getRawParameterValue ("xfm.b.tx.drive")->load() - 0.4f) < 0.02f,
+                "engaging link copies channel 1 onto channel 2");
         setRaw (processor, "xfm.link.enabled", 0.f);
         processor.applyUiGesture ("xfm.a.gainDb", 1.f);
         expect (std::abs (processor.apvts.getRawParameterValue ("xfm.b.gainDb")->load() - 6.f) < 0.05f,

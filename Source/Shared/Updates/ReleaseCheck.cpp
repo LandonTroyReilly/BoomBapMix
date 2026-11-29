@@ -299,7 +299,7 @@ Decision evaluateReleaseJson (const juce::String& json, const Query& query, cons
         decision.status = Status::upToDate;
         decision.version = numericVersion (chosenVersion);
         decision.tag = chosen->getProperty ("tag_name", {}).toString();
-        decision.message = "Latest version is " + decision.version + ".";
+        decision.message = "Latest version is " + decision.version + ". You are running " + numericVersion (local) + ".";
         return decision;
     }
 
@@ -361,7 +361,7 @@ Decision evaluateReleaseJson (const juce::String& json, const Query& query, cons
     decision.downloadUrl = download;
     decision.releaseUrl = postedUrl == releaseUrl ? postedUrl : releaseUrl;
     decision.summary = sanitizeSummary (chosen->getProperty ("body", {}).toString());
-    decision.message = "Suite " + remoteNumber + " is published.";
+    decision.message = "Suite " + remoteNumber + " is published. You are running " + numericVersion (local) + ".";
     return decision;
 }
 
@@ -404,7 +404,13 @@ struct Service::Worker : private juce::Thread
         if (isThreadRunning())
             return;
         manualRequest = manual;
-        startThread();
+        decision.status = Status::checking;
+        decision.message = "Checking GitHub for a newer suite.";
+        if (! startThread())
+        {
+            decision.status = Status::offline;
+            decision.message = "The version check did not start.";
+        }
     }
 
     Decision snapshot() const

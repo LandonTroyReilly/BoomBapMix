@@ -107,6 +107,22 @@ MixChrome chromeFor (juce::Rectangle<int> bounds)
     return chrome;
 }
 
+struct HeaderBand
+{
+    juce::Rectangle<int> title, subtitle, controls;
+};
+
+HeaderBand headerBand (juce::Rectangle<int> header)
+{
+    HeaderBand band;
+    auto top = header.removeFromTop (juce::jmin (52, header.getHeight()));
+    const int rowH = juce::jmin (32, juce::jmax (24, top.getHeight() - 4));
+    band.controls = { top.getX() + 16, top.getY() + 2, juce::jmax (0, top.getWidth() - 32), rowH };
+    band.title = { band.controls.getX(), band.controls.getY(), 168, rowH };
+    band.subtitle = { band.controls.getX() + 2, band.controls.getBottom(), 168, juce::jmax (0, top.getBottom() - band.controls.getBottom()) };
+    return band;
+}
+
 juce::String formatValue (juce::RangedAudioParameter* param)
 {
     if (param == nullptr)
@@ -157,6 +173,9 @@ BoomBapMixAudioProcessorEditor::BoomBapMixAudioProcessorEditor (BoomBapMixAudioP
         button->setClickingTogglesState (button == &bypassButton || button == &matchButton);
         addAndMakeVisible (*button);
     }
+    abButton.setVisible (false);
+    helpButton.setVisible (false);
+    suggestButton.setVisible (false);
 
     bypassAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (processor.apvts, bbm::ids::bypass, bypassButton);
     matchAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (processor.apvts, bbm::ids::levelMatch, matchButton);
@@ -439,12 +458,13 @@ void BoomBapMixAudioProcessorEditor::paint (juce::Graphics& g)
     const auto chrome = chromeFor (getLocalBounds());
     bbm::chassis::paintCard (g, chrome.master.expanded (8, 4));
     bbm::chassis::paintCard (g, chrome.knobs.expanded (8, 4));
+    const auto band = headerBand (chrome.header);
     g.setColour (bbm::theme::ink());
     g.setFont (juce::Font (juce::FontOptions (22.f).withStyle ("Bold")));
-    g.drawText ("BoomBap Mix", 22, 10, 360, 28, juce::Justification::left);
+    g.drawText ("BoomBap Mix", band.title, juce::Justification::centredLeft);
     g.setFont (juce::Font (juce::FontOptions (12.5f)));
     g.setColour (bbm::theme::muted());
-    g.drawText (modeSubtitle (shownMode < 0 ? 0 : shownMode), 24, 36, 260, 16, juce::Justification::left);
+    g.drawText (modeSubtitle (shownMode < 0 ? 0 : shownMode), band.subtitle, juce::Justification::centredLeft);
 
     auto drawMeter = [&g] (juce::Rectangle<int> area, float value, const juce::String& name)
     {
@@ -474,33 +494,38 @@ void BoomBapMixAudioProcessorEditor::layoutControls()
 {
     const auto chrome = chromeFor (getLocalBounds());
     auto header = chrome.header;
-    auto top = header.removeFromTop (juce::jmin (52, header.getHeight()));
+    const auto band = headerBand (header);
+    header.removeFromTop (juce::jmin (52, header.getHeight()));
     helpButton.setVisible (false);
     suggestButton.setVisible (false);
     activeLabel.setVisible (false);
+    abButton.setVisible (false);
 
-    const int titleReserve = 420;
-    const int natural[] = { 96, 124, 150, 68, 68, 58 };
-    const int naturalSum = 96 + 124 + 150 + 68 + 68 + 58;
-    const int available = juce::jmax (0, top.getWidth() - titleReserve);
-    const float buttonScale = available >= naturalSum ? 1.f : (float) available / (float) juce::jmax (1, naturalSum);
-    auto takeRight = [&top, buttonScale] (int naturalWidth, int yReduce)
+    auto toolbar = band.controls;
+    auto gap = [&toolbar] (int amount) { toolbar.removeFromRight (juce::jmin (amount, juce::jmax (0, toolbar.getWidth()))); };
+    auto take = [&] (int width)
     {
-        const int width = juce::jmax (36, juce::roundToInt ((float) naturalWidth * buttonScale));
-        return top.removeFromRight (juce::jmin (width, top.getWidth())).reduced (3, yReduce);
+        auto cell = toolbar.removeFromRight (juce::jmin (width, juce::jmax (0, toolbar.getWidth())));
+        gap (8);
+        return cell;
     };
-    bypassButton.setBounds (takeRight (natural[0], 10));
-    matchButton.setBounds (takeRight (natural[1], 10));
-    auto quality = takeRight (natural[2], 0);
-    qualityLabel.setBounds (quality.removeFromLeft (juce::jmin (58, quality.getWidth() / 2)).reduced (2, 10));
+    bypassButton.setBounds (take (96));
+    matchButton.setBounds (take (122));
+    gap (10);
+    oversampling.setBounds (take (78));
+    qualityLabel.setBounds (take (66));
     qualityLabel.setJustificationType (juce::Justification::centredRight);
     qualityLabel.setColour (juce::Label::textColourId, bbm::theme::muted());
-    oversampling.setBounds (quality.reduced (3, 12));
-    redoButton.setBounds (takeRight (natural[3], 12));
-    undoButton.setBounds (takeRight (natural[4], 12));
-    abButton.setBounds (takeRight (natural[5], 12));
-    auto badgeArea = top.withTrimmedLeft (250);
-    updateBadge.setBounds (badgeArea.getX(), top.getY() + 8, juce::jmin (164, badgeArea.getWidth()), juce::jmin (32, juce::jmax (0, top.getHeight() - 12)));
+    gap (10);
+    redoButton.setBounds (take (70));
+    undoButton.setBounds (take (70));
+
+    const int badgeW = 96;
+    const int badgeX = band.title.getRight() + 10;
+    if (badgeX + badgeW + 12 <= toolbar.getRight())
+        updateBadge.setBounds (badgeX, band.controls.getY(), badgeW, band.controls.getHeight());
+    else
+        updateBadge.setBounds (band.subtitle.getRight() + 8, band.subtitle.getY(), badgeW, juce::jmax (22, band.subtitle.getHeight()));
     presets.setBounds (header.reduced (16, 6));
     presets.toFront (false);
 

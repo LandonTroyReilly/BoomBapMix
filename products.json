@@ -1,26 +1,26 @@
 {
   "schema": 1,
   "suite": "boom-bap-effects",
-  "suiteVersion": "1.1.4",
+  "suiteVersion": "1.1.5",
   "repository": "https://github.com/LandonTroyReilly/BoomBapMix.git",
   "branch": "main",
   "license": "See LICENSES.md. JUCE 9.0.5 is fetched at configure time and is not vendored.",
   "framework": "JUCE 9.0.5",
   "formats": ["VST3"],
   "platforms": [
-    {"os": "macos", "arch": "arm64", "installer": "BoomBapEffects-1.1.4-macOS.pkg"},
-    {"os": "windows", "arch": "x86_64", "installer": "BoomBapEffects-1.1.4-Windows-x64.exe"}
+    {"os": "macos", "arch": "arm64", "installer": "BoomBapEffects-1.1.5-macOS.pkg"},
+    {"os": "windows", "arch": "x86_64", "installer": "BoomBapEffects-1.1.5-Windows-x64.exe"}
   ],
   "products": [
-    {"key": "boom-bap-mix", "name": "BoomBap Mix", "kind": "effect", "pluginCode": "BbMx", "bundle": "com.boombapstudio.boombapmix", "version": "1.1.4", "target": "BoomBapMix", "ui": "full", "shipped": true},
-    {"key": "master-spectrum", "name": "BoomBap Master Spectrum", "kind": "effect", "pluginCode": "BbSp", "bundle": "com.boombapstudio.masterspectrum", "version": "1.1.4", "target": "BoomBapSpectrum", "ui": "analyzer", "shipped": true},
-    {"key": "noise", "name": "BoomBap Noise", "kind": "effect", "pluginCode": "BbNz", "bundle": "com.boombapstudio.noise", "version": "1.1.4", "target": "BoomBapNoise", "ui": "full", "shipped": true},
-    {"key": "magnetismus", "name": "BoomBap Magnetismus", "kind": "effect", "pluginCode": "BbMg", "bundle": "com.boombapstudio.magnetismus", "version": "1.1.4", "target": "BoomBapMagnetismus", "ui": "full", "shipped": true},
-    {"key": "transformer", "name": "BoomBap Transformer", "kind": "effect", "pluginCode": "Trn1", "bundle": "com.boombapstudio.transformer", "version": "1.1.4", "schema": 1, "target": "Transformer", "ui": "full", "shipped": true, "evidence": "manufacturer-guided"},
-    {"key": "low-end", "name": "BoomBap Low End", "kind": "effect", "pluginCode": "BbLe", "bundle": "com.boombap.lowend", "version": "1.1.4", "target": "BoomBapLowEnd", "ui": "full", "shipped": true},
-    {"key": "lofi", "name": "BoomBap Lo-fi", "kind": "effect", "pluginCode": "BbLf", "bundle": "com.boombap.lofi", "version": "1.1.4", "target": "BoomBapLofi", "ui": "full", "shipped": true},
-    {"key": "echo", "name": "BoomBap Echo & Space", "kind": "effect", "pluginCode": "BbEs", "bundle": "com.boombap.echo", "version": "1.1.4", "target": "BoomBapEcho", "ui": "full", "shipped": true},
-    {"key": "sound-saturator", "name": "BoomBap Sound Saturator", "kind": "effect", "pluginCode": "Ss01", "bundle": "com.soundsaturator.prototype", "version": "1.1.4", "target": "SoundSaturator", "ui": "full", "shipped": true}
+    {"key": "boom-bap-mix", "name": "BoomBap Mix", "kind": "effect", "pluginCode": "BbMx", "bundle": "com.boombapstudio.boombapmix", "version": "1.1.5", "target": "BoomBapMix", "ui": "full", "shipped": true},
+    {"key": "master-spectrum", "name": "BoomBap Master Spectrum", "kind": "effect", "pluginCode": "BbSp", "bundle": "com.boombapstudio.masterspectrum", "version": "1.1.5", "target": "BoomBapSpectrum", "ui": "analyzer", "shipped": true},
+    {"key": "noise", "name": "BoomBap Noise", "kind": "effect", "pluginCode": "BbNz", "bundle": "com.boombapstudio.noise", "version": "1.1.5", "target": "BoomBapNoise", "ui": "full", "shipped": true},
+    {"key": "magnetismus", "name": "BoomBap Magnetismus", "kind": "effect", "pluginCode": "BbMg", "bundle": "com.boombapstudio.magnetismus", "version": "1.1.5", "target": "BoomBapMagnetismus", "ui": "full", "shipped": true},
+    {"key": "transformer", "name": "BoomBap Transformer", "kind": "effect", "pluginCode": "Trn1", "bundle": "com.boombapstudio.transformer", "version": "1.1.5", "schema": 1, "target": "Transformer", "ui": "full", "shipped": true, "evidence": "manufacturer-guided"},
+    {"key": "low-end", "name": "BoomBap Low End", "kind": "effect", "pluginCode": "BbLe", "bundle": "com.boombap.lowend", "version": "1.1.5", "target": "BoomBapLowEnd", "ui": "full", "shipped": true},
+    {"key": "lofi", "name": "BoomBap Lo-fi", "kind": "effect", "pluginCode": "BbLf", "bundle": "com.boombap.lofi", "version": "1.1.5", "target": "BoomBapLofi", "ui": "full", "shipped": true},
+    {"key": "echo", "name": "BoomBap Echo & Space", "kind": "effect", "pluginCode": "BbEs", "bundle": "com.boombap.echo", "version": "1.1.5", "target": "BoomBapEcho", "ui": "full", "shipped": true},
+    {"key": "sound-saturator", "name": "BoomBap Sound Saturator", "kind": "effect", "pluginCode": "Ss01", "bundle": "com.soundsaturator.prototype", "version": "1.1.5", "target": "SoundSaturator", "ui": "full", "shipped": true}
   ],
   "reservedPluginCodes": ["BbSc", "BbBl", "BbSy", "BbDr", "BbDp", "BbSa", "BbLb", "BbLp"]
 }

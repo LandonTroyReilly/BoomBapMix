@@ -37,6 +37,7 @@ public:
 
     // UI gestures honour link. Host automation writes one parameter and does not copy.
     void applyUiGesture (const juce::String& parameterId, float rawValue);
+    void mirrorLinkedChannels();
     void setRaw (const juce::String& parameterId, float rawValue);
 
     juce::UndoManager undo;
@@ -47,6 +48,7 @@ public:
 private:
     transformer::Params readParams() const;
     void updateLatency();
+    void writeLinked (const juce::String& parameterId, float rawValue);
 
     transformer::Engine engine;
     juce::AudioBuffer<float> scratch;

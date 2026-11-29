@@ -334,6 +334,20 @@ const juce::String TransformerAudioProcessor::getProgramDetail (int index) const
     return presets[index].detail;
 }
 
+void TransformerAudioProcessor::writeLinked (const juce::String& parameterId, float rawValue)
+{
+    auto* parameter = dynamic_cast<juce::RangedAudioParameter*> (apvts.getParameter (parameterId));
+    if (parameter == nullptr)
+        return;
+    if (auto* current = apvts.getRawParameterValue (parameterId))
+        if (std::abs (current->load() - rawValue) < 1.0e-4f)
+            return;
+
+    parameter->beginChangeGesture();
+    parameter->setValueNotifyingHost (parameter->convertTo0to1 (rawValue));
+    parameter->endChangeGesture();
+}
+
 void TransformerAudioProcessor::setRaw (const juce::String& parameterId, float rawValue)
 {
     if (auto* parameter = dynamic_cast<juce::RangedAudioParameter*> (apvts.getParameter (parameterId)))
@@ -359,7 +373,28 @@ void TransformerAudioProcessor::applyUiGesture (const juce::String& parameterId,
         return;
 
     linking = true;
-    setRaw (other, rawValue);
+    writeLinked (other, rawValue);
+    linking = false;
+}
+
+void TransformerAudioProcessor::mirrorLinkedChannels()
+{
+    if (linking || ! rawBool (apvts, "xfm.link.enabled"))
+        return;
+
+    const char* leaves[] = {
+        "enabled", "tx.enabled", "tx.drive", "gainDb", "sat.enabled", "sat.even",
+        "ge.enabled", "trimDb", "blend", "classA.enabled", "classA.hf"
+    };
+
+    linking = true;
+    for (const char* leaf : leaves)
+    {
+        const auto from = juce::String ("xfm.a.") + leaf;
+        const auto to = juce::String ("xfm.b.") + leaf;
+        if (auto* value = apvts.getRawParameterValue (from))
+            writeLinked (to, value->load());
+    }
     linking = false;
 }
 

@@ -187,7 +187,8 @@ bool UpdateBadge::keyPressed (const juce::KeyPress& key)
 
 void UpdateBadge::showDrawer()
 {
-    auto content = std::make_unique<UpdateDrawer> (decision);
+    update::Service::instance().request (true);
+    auto content = std::make_unique<UpdateDrawer> (update::Service::instance().current());
     content->setSize (380, 360);
 
     juce::Component* host = this;
