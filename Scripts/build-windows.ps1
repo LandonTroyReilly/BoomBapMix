@@ -18,15 +18,15 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $bundles = @(
-    "BoomBapMix_artefacts\Release\VST3\Boom Bap Mix.vst3",
-    "BoomBapSpectrum_artefacts\Release\VST3\Boom Bap Master Spectrum.vst3",
-    "BoomBapNoise_artefacts\Release\VST3\Boom Bap Noise.vst3",
-    "BoomBapMagnetismus_artefacts\Release\VST3\Magnetismus.vst3",
-    "Transformer_artefacts\Release\VST3\Transformer.vst3",
+    "BoomBapMix_artefacts\Release\VST3\BoomBap Mix.vst3",
+    "BoomBapSpectrum_artefacts\Release\VST3\BoomBap Master Spectrum.vst3",
+    "BoomBapNoise_artefacts\Release\VST3\BoomBap Noise.vst3",
+    "BoomBapMagnetismus_artefacts\Release\VST3\BoomBap Magnetismus.vst3",
+    "Transformer_artefacts\Release\VST3\BoomBap Transformer.vst3",
     "BoomBapLowEnd_artefacts\Release\VST3\BoomBap Low End.vst3",
     "BoomBapLofi_artefacts\Release\VST3\BoomBap Lo-fi.vst3",
     "BoomBapEcho_artefacts\Release\VST3\BoomBap Echo & Space.vst3",
-    "SoundSaturator_artefacts\Release\VST3\Sound Saturator.vst3"
+    "SoundSaturator_artefacts\Release\VST3\BoomBap Sound Saturator.vst3"
 )
 foreach ($bundle in $bundles) {
     $path = Join-Path "$root\build\windows-x64" $bundle
@@ -54,7 +54,7 @@ if (-not $iscc) {
 if (-not $iscc) { throw "Inno Setup compiler was not found after install." }
 & $iscc "$root\installer\LandonReillyPlugins.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-$setup = Join-Path "$root\build\windows-x64\installer" "BoomBapEffects-1.1.0-Windows-x64.exe"
+$setup = Join-Path "$root\build\windows-x64\installer" "BoomBapEffects-1.1.8-Windows-x64.exe"
 if (-not (Test-Path $setup)) { throw "Missing installer: $setup" }
-Copy-Item $setup (Join-Path "$root\installer" "BoomBapEffects-1.1.0-Windows-x64.exe") -Force
+Copy-Item $setup (Join-Path "$root\installer" "BoomBapEffects-1.1.8-Windows-x64.exe") -Force
 exit 0

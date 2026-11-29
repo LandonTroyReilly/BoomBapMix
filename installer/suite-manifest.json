@@ -18,6 +18,6 @@
   ],
   "assets": [
     {"os": "macos", "arch": "arm64", "file": "BoomBapEffects-1.1.8-macOS.pkg", "sha256": "e445bef0bcf1445d89a62a19cc819ce8c79ce2696a4fc312fcc77cac0eb6077c"},
-    {"os": "windows", "arch": "x86_64", "file": "BoomBapEffects-1.1.8-Windows-x64.exe", "sha256": "REPLACE_AFTER_PACKAGE"}
+    {"os": "windows", "arch": "x86_64", "file": "BoomBapEffects-1.1.8-Windows-x64.exe", "sha256": "08115413279d46d54e892455ae2a87f0c75ee45def64c3d07eaf5a9578ad3e28"}
   ]
 }
