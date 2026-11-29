@@ -20,18 +20,59 @@ This is the plugin I use on the master. It puts the chain in one place: glue com
 
 A new instance opens on **Boom Bap Glue**. That preset is slow glue, the transformer ahead of the tape, tape drive at 2 and tape body at 0.5. The other factory presets are heavier or lighter versions of the same idea, from a dusty 90s master through to cleaner iron and air. Saved projects keep the knobs where you left them. Choosing a preset in the plugin is what loads a factory setting.
 
+<img src="Images/BoomBap%20Sound%20Saturator.png" alt="BoomBap Sound Saturator" width="640">
+
 ## The other plugins
 
-These assist the Saturator. Each one is its own VST3.
+These assist the Saturator. Each one is its own VST3. The pictures below are the faces in this package.
 
-- **BoomBap Mix** is the channel plugin. It has three modes, Drum Mix, Sample Mix, and Bass Mix. Only the selected mode runs. The other two keep their settings. Switching modes crossfades and does not change the reported plug-in delay.
-- **BoomBap Transformer** is the stereo colour stage laid out like the TK Audio Transformer: drive, gain, saturation and even harmonics, a germanium stage, blend, and Class A with a high band. The low bump eases off as the drive goes up. Direct quality is a true bypass until a stage is on.
-- **BoomBap Magnetismus** follows the Tegeler Magnetismus 2 path: compressor, then the flux rounder (Nickel, Kobalt, or Eisen), then one output transformer. Timing steps run from the short pair to the long pair.
-- **BoomBap Low End** is the 90s filter for bass and samples. The presets split weight the way those records did, including the low-end-theory style cuts, without pushing the signal into distortion.
-- **BoomBap Lo-fi** is the sample-rate, bit, cassette, wow, flutter, dust, and hiss stage for a worn copy of a loop.
-- **BoomBap Echo & Space** is the slap, room, plate, and spring around the beat.
-- **BoomBap Noise** stacks four generated layers: dust, hiss, hum, pink, brown, radio, rain, vinyl, tape, room, and storm. They loop on their own. All layers off is the input.
-- **BoomBap Master Spectrum** shows the stereo spectrum. Left is the filled trace, right is the second line. Audio stays a copy until a listen band is selected. A red wash means that region stays at least 2 dB above the captured shape for about 2 seconds. This is a picture of the mix, not a certified loudness meter.
+### BoomBap Mix
+
+The channel plugin. It has three modes, Drum Mix, Sample Mix, and Bass Mix. Only the selected mode runs. The other two keep their settings. Switching modes crossfades and does not change the reported plug-in delay.
+
+<img src="Images/BoomBap%20Mix.png" alt="BoomBap Mix" width="640">
+
+### BoomBap Transformer
+
+The stereo colour stage laid out like the TK Audio Transformer: drive, gain, saturation and even harmonics, a germanium stage, blend, and Class A with a high band. The low bump eases off as the drive goes up. Direct quality is a true bypass until a stage is on.
+
+<img src="Images/BoomBap%20Transformer.png" alt="BoomBap Transformer" width="640">
+
+### BoomBap Magnetismus
+
+The Tegeler Magnetismus 2 path: compressor, then the flux rounder (Nickel, Kobalt, or Eisen), then one output transformer. Timing steps run from the short pair to the long pair.
+
+<img src="Images/BoomBap%20Magnetismus.png" alt="BoomBap Magnetismus" width="640">
+
+### BoomBap Low End
+
+The 90s filter for bass and samples. The presets split weight the way those records did, including the low-end-theory style cuts, without pushing the signal into distortion.
+
+<img src="Images/BoomBap%20Low-End.png" alt="BoomBap Low End" width="640">
+
+### BoomBap Lo-fi
+
+The sample-rate, bit, cassette, wow, flutter, dust, and hiss stage for a worn copy of a loop.
+
+<img src="Images/BoomBap%20Lo-Fi.png" alt="BoomBap Lo-fi" width="640">
+
+### BoomBap Echo & Space
+
+The slap, room, plate, and spring around the beat.
+
+<img src="Images/BoomBap%20Echo%20%26%20Space.png" alt="BoomBap Echo and Space" width="640">
+
+### BoomBap Noise
+
+Four generated layers: dust, hiss, hum, pink, brown, radio, rain, vinyl, tape, room, and storm. They loop on their own. All layers off is the input.
+
+<img src="Images/BoomBap%20Noise.png" alt="BoomBap Noise" width="640">
+
+### BoomBap Master Spectrum
+
+The stereo spectrum. Left is the filled trace, right is the second line. Audio stays a copy until a listen band is selected. A red wash means that region stays at least 2 dB above the captured shape for about 2 seconds. This is a picture of the mix, not a certified loudness meter.
+
+<img src="Images/BoomBap%20Spectrum.png" alt="BoomBap Master Spectrum" width="640">
 
 If you use them and something is off, post it on GitHub: https://github.com/LandonTroyReilly/BoomBapMix/issues
 
