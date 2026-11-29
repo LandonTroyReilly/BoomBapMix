@@ -2,7 +2,11 @@
 
 Suite **1.1.8**. Nine effect VST3s. The current Mac installer is [BoomBapEffects-1.1.8-macOS.pkg](https://github.com/LandonTroyReilly/BoomBapMix/releases/download/suite-v1.1.8/BoomBapEffects-1.1.8-macOS.pkg). There is no Windows installer in this release.
 
-The Mac package and plugins are not signed with an official Apple certificate. macOS security will block them. In System Settings, Privacy & Security, allow applications from unidentified developers, or choose Open Anyway. You can also right-click the installer and choose Open. The same prompt can appear the first time a host loads a plugin.
+## macOS will block the installer
+
+The package and the plugins are not signed with an official Apple certificate. Security will block them.
+
+On a Mac, open System Settings, then Privacy & Security. Allow applications from unidentified developers, or choose Open Anyway. You can also right-click the installer and choose Open. The same prompt can appear the first time a host loads a plugin.
 
 ## What this is
 
