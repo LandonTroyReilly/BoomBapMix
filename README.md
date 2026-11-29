@@ -2,6 +2,8 @@
 
 Suite **1.1.8**. Nine effect VST3s. The current Mac installer is [BoomBapEffects-1.1.8-macOS.pkg](https://github.com/LandonTroyReilly/BoomBapMix/releases/download/suite-v1.1.8/BoomBapEffects-1.1.8-macOS.pkg). There is no Windows installer in this release.
 
+The Mac package and plugins are not signed with an official Apple certificate. macOS security will block them. In System Settings, Privacy & Security, allow applications from unidentified developers, or choose Open Anyway. You can also right-click the installer and choose Open. The same prompt can appear the first time a host loads a plugin.
+
 ## What this is
 
 I've been making beats for 25 years. Over the last five years I've been looking for the perfect hardware chain: warm, a rounded top, a little weight down low, and still clear. The modern digital chain I kept hearing was hard on top and thin underneath. I wanted the feel of a 90s boom bap record.
@@ -77,7 +79,7 @@ Run this on an Apple Silicon Mac. It was not executed on the Windows machine.
 
 That configures `build/macos-arm64` with Xcode for arm64, builds the same nine Release effect VST3s and test apps, then builds the Mac installer. Every plugin is published as manufacturer **Landon Reilly**.
 
-The installer is `build/macos-arm64/installer/BoomBapEffects-1.1.8-macOS.pkg`. It asks which plugins to install, with all of them selected. BoomBap Plugin is one choice and installs BoomBap Low End, Lo-fi, and Echo & Space together. BoomBap Sound Saturator is its own choice. Every other plug-in is listed on its own. They go to `/Library/Audio/Plug-Ins/VST3`. The package is unsigned.
+The installer is `build/macos-arm64/installer/BoomBapEffects-1.1.8-macOS.pkg`. It asks which plugins to install, with all of them selected. BoomBap Plugin is one choice and installs BoomBap Low End, Lo-fi, and Echo & Space together. BoomBap Sound Saturator is its own choice. Every other plug-in is listed on its own. They go to `/Library/Audio/Plug-Ins/VST3`. The package is unsigned. macOS will block it until you allow applications from unidentified developers, or choose Open Anyway, under Privacy & Security.
 
 ## Tests
 
